@@ -65,3 +65,4 @@ Fernet ile sifrelenip `settings` tablosunda saklanir (CLAUDE.md Bolum 7.1). Test
 `IYZICO_ENV=sandbox` ve resmi iyzico test kartlari kullanilir.
 # e_ticaret_v1
 # e_ticaret_v1
+# e_ticaret_v1

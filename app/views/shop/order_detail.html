@@ -1,0 +1,44 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}Siparis {{ order.order_number }}{% endblock %}
+{% block content %}
+{% set status_map = {
+  'pending':'Odeme Bekliyor','paid':'Odendi','preparing':'Hazirlaniyor',
+  'shipped':'Kargoda','delivered':'Teslim Edildi','cancelled':'Iptal','refunded':'Iade Edildi'
+} %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Siparis #{{ order.order_number }}</h3>
+  <span class="badge bg-primary fs-6">{{ status_map[order.status.value] }}</span>
+</div>
+<p class="text-muted">{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      {% for item in order.items %}
+      <div class="d-flex justify-content-between border-bottom py-2">
+        <div>{{ item.product_name }}{% if item.variant_label %} <span class="text-muted">({{ item.variant_label }})</span>{% endif %} <span class="text-muted">× {{ item.quantity }}</span></div>
+        <div>{{ item.line_total | price }}</div>
+      </div>
+      {% endfor %}
+      <div class="d-flex justify-content-between mt-3"><span>Ara Toplam</span><span>{{ order.subtotal | price }}</span></div>
+      {% if order.discount_total and order.discount_total > 0 %}
+        <div class="d-flex justify-content-between text-success"><span>Indirim</span><span>- {{ order.discount_total | price }}</span></div>
+      {% endif %}
+      <div class="d-flex justify-content-between fw-bold fs-5 mt-2"><span>Toplam</span><span>{{ order.total | price }}</span></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h6>Teslimat Adresi</h6>
+      {% if order.shipping_address %}
+        <p class="small mb-0">
+          {{ order.shipping_address.get('contactName','') }}<br>
+          {{ order.shipping_address.get('address','') }}<br>
+          {{ order.shipping_address.get('city','') }} / {{ order.shipping_address.get('country','') }}
+        </p>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+<a href="/hesabim/siparisler" class="btn btn-outline-secondary mt-3">← Siparislerim</a>
+{% endblock %}

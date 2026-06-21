@@ -1,0 +1,76 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Siparis {{ order.order_number }}{% endblock %}
+{% block heading %}Siparis #{{ order.order_number }}{% endblock %}
+{% block content %}
+{% set status_map = {
+  'pending':'Odeme Bekliyor','paid':'Odendi','preparing':'Hazirlaniyor',
+  'shipped':'Kargoda','delivered':'Teslim Edildi','cancelled':'Iptal','refunded':'Iade Edildi'
+} %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <h6 class="mb-3">Urunler</h6>
+      <table class="table mb-0">
+        <thead><tr><th>Urun</th><th>Adet</th><th>Birim</th><th class="text-end">Tutar</th></tr></thead>
+        <tbody>
+          {% for item in order.items %}
+          <tr>
+            <td>{{ item.product_name }}
+              {% if item.variant_label %}<br><small class="text-muted">{{ item.variant_label }}</small>{% endif %}
+              {% if item.iyzico_payment_transaction_id %}<br><small class="text-muted">tx: {{ item.iyzico_payment_transaction_id }}</small>{% endif %}
+            </td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.unit_price | price }}</td>
+            <td class="text-end">{{ item.line_total | price }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <hr>
+      <div class="d-flex justify-content-between"><span>Ara Toplam</span><span>{{ order.subtotal | price }}</span></div>
+      {% if order.discount_total and order.discount_total > 0 %}
+        <div class="d-flex justify-content-between text-success"><span>Indirim</span><span>- {{ order.discount_total | price }}</span></div>
+      {% endif %}
+      <div class="d-flex justify-content-between fw-bold fs-5"><span>Toplam</span><span>{{ order.total | price }}</span></div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <h6>Durum: <span class="badge bg-primary">{{ status_map[order.status.value] }}</span></h6>
+      <form action="/admin/siparisler/{{ order.id }}/durum" method="post" class="mt-2">
+        {{ csrf_input() }}
+        <div class="input-group">
+          <select name="new_status" class="form-select">
+            {% for s in statuses %}
+              <option value="{{ s.value }}" {% if s == order.status %}selected{% endif %}>{{ status_map[s.value] }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary">Guncelle</button>
+        </div>
+      </form>
+      {% if order.status.value in ['paid','preparing','shipped','delivered'] %}
+      <form action="/admin/siparisler/{{ order.id }}/iade" method="post" class="mt-2" data-confirm="Siparis IADE edilsin mi? Bu islem iyzico'da iade baslatir.">
+        {{ csrf_input() }}
+        <button class="btn btn-outline-danger w-100"><i class="bi bi-arrow-counterclockwise"></i> Iade Et</button>
+      </form>
+      {% endif %}
+    </div></div>
+
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h6>Musteri</h6>
+      <p class="small mb-2">{{ order.user.email if order.user else '—' }}</p>
+      <h6>Teslimat Adresi</h6>
+      {% if order.shipping_address %}
+      <p class="small mb-0">
+        {{ order.shipping_address.get('contactName','') }}<br>
+        {{ order.shipping_address.get('address','') }}<br>
+        {{ order.shipping_address.get('city','') }} / {{ order.shipping_address.get('country','') }}
+      </p>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+<a href="/admin/siparisler" class="btn btn-outline-secondary mt-3">← Siparisler</a>
+{% endblock %}

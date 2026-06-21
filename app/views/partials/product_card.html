@@ -1,0 +1,46 @@
+{# Kullanim: {% with product=p %}{% include "partials/product_card.html" %}{% endwith %}
+   product nesnesi: .slug .name .price ve opsiyonel .discount_info (controller'dan). #}
+{% import "partials/badges.html" as badges_m %}
+<div class="card h-100 product-card shadow-sm border-0">
+  <a href="/urun/{{ product.slug }}" class="text-decoration-none text-dark">
+    <div class="position-relative">
+      {% if product.primary_image %}
+        <img src="{{ product.primary_image.url }}" class="card-img-top product-card-img"
+             alt="{{ product.primary_image.alt or product.name }}">
+      {% else %}
+        <div class="card-img-top product-card-img d-flex align-items-center justify-content-center bg-light text-muted">
+          <i class="bi bi-image fs-1"></i>
+        </div>
+      {% endif %}
+      {# Sol-ust rozet yigini: Tukendi + admin rozetleri (position=start) #}
+      <div class="position-absolute top-0 start-0 m-2 d-flex flex-column align-items-start gap-1">
+        {% if product.stock <= 0 %}
+          <span class="badge bg-secondary">Tukendi</span>
+        {% endif %}
+        {% for b in product.badges if b.is_active and b.position == 'start' %}
+          {{ badges_m.chip(b) }}
+        {% endfor %}
+      </div>
+      {# Sag-ust rozet yigini: indirim + admin rozetleri (position=end) #}
+      <div class="position-absolute top-0 end-0 m-2 d-flex flex-column align-items-end gap-1">
+        {% if product.discount_info and product.discount_info.has_discount %}
+          <span class="badge bg-danger">%{{ product.discount_info.percent_off }} indirim</span>
+        {% endif %}
+        {% for b in product.badges if b.is_active and b.position == 'end' %}
+          {{ badges_m.chip(b) }}
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-body">
+      <h6 class="card-title text-truncate mb-1">{{ product.name }}</h6>
+      <div class="d-flex align-items-baseline gap-2">
+        {% if product.discount_info and product.discount_info.has_discount %}
+          <span class="text-danger fw-bold">{{ product.discount_info.final_price | price }}</span>
+          <small class="text-muted text-decoration-line-through">{{ product.price | price }}</small>
+        {% else %}
+          <span class="fw-bold">{{ product.price | price }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </a>
+</div>

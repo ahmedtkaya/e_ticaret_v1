@@ -1,0 +1,60 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}Odeme{% endblock %}
+{% block content %}
+<h3 class="mb-4"><i class="bi bi-credit-card"></i> Odeme</h3>
+<form method="post" action="/odeme/baslat">
+  {{ csrf_input() }}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm"><div class="card-body">
+        <h5 class="mb-3">Teslimat & Fatura Bilgileri</h5>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Ad Soyad *</label>
+            <input name="full_name" class="form-control" required value="{{ user.full_name or '' }}">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Telefon *</label>
+            <input name="phone" class="form-control" required value="{{ user.phone or '' }}" placeholder="+90...">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">TC Kimlik No *</label>
+          <input name="identity_number" class="form-control" required value="{{ user.identity_number or '' }}"
+                 minlength="5" maxlength="20">
+          <div class="form-text">iyzico odeme dogrulamasi icin gereklidir.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Adres *</label>
+          <textarea name="address" class="form-control" rows="2" required></textarea>
+        </div>
+        <div class="row">
+          <div class="col-md-5 mb-3"><label class="form-label">Sehir *</label><input name="city" class="form-control" required></div>
+          <div class="col-md-4 mb-3"><label class="form-label">Ulke</label><input name="country" class="form-control" value="Turkiye"></div>
+          <div class="col-md-3 mb-3"><label class="form-label">Posta Kodu</label><input name="zip_code" class="form-control"></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm"><div class="card-body">
+        <h5 class="mb-3">Siparis Ozeti</h5>
+        {% for line in calc.lines %}
+          <div class="d-flex justify-content-between small mb-1">
+            <span>{{ line.product.name }}{% if line.variant %} <span class="text-muted">({{ line.variant.label }})</span>{% endif %} × {{ line.quantity }}</span>
+            <span>{{ line.line_total | price }}</span>
+          </div>
+        {% endfor %}
+        <hr>
+        <div class="d-flex justify-content-between mb-1"><span>Ara Toplam</span><span>{{ calc.subtotal | price }}</span></div>
+        {% if calc.coupon_discount and calc.coupon_discount > 0 %}
+          <div class="d-flex justify-content-between mb-1 text-success"><span>Kupon</span><span>- {{ calc.coupon_discount | price }}</span></div>
+        {% endif %}
+        <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Toplam</span><span>{{ calc.total | price }}</span></div>
+        <button type="submit" class="btn btn-primary w-100 mt-2"><i class="bi bi-lock-fill"></i> Guvenli Odemeye Gec</button>
+        <p class="text-muted small mt-2 mb-0"><i class="bi bi-shield-check"></i> Kart bilgileriniz iyzico tarafindan islenir, sunucumuza gelmez.</p>
+      </div></div>
+    </div>
+  </div>
+</form>
+{% endblock %}

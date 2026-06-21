@@ -1,0 +1,37 @@
+# --- Web framework ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+gunicorn==23.0.0
+python-multipart==0.0.20
+
+# --- Database / ORM / Migration ---
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+aiosqlite==0.20.0          # yalnizca testler (in-memory sqlite) icin
+
+# --- Validation / Settings ---
+pydantic==2.10.4
+pydantic-settings==2.7.1
+email-validator==2.2.0
+
+# --- Templating ---
+jinja2==3.1.5
+
+# --- Security ---
+bcrypt==4.2.1
+pyjwt==2.10.1
+cryptography==44.0.0
+itsdangerous==2.2.0
+
+# --- Payment ---
+iyzipay==1.0.46
+
+# --- Rate limiting / cache (opsiyonel) ---
+slowapi==0.1.9
+redis==5.2.1
+
+# --- Tests ---
+pytest==8.3.4
+pytest-asyncio==0.25.2
+httpx==0.28.1

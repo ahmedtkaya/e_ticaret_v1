@@ -1,0 +1,30 @@
+<nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
+  <div class="container">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainMenu">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="/">Ana Sayfa</a></li>
+        {% for item in header_menu %}
+          {% if item.children %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">{{ item.label }}</a>
+              <ul class="dropdown-menu">
+                {% if item.url %}
+                  <li><a class="dropdown-item" href="{{ item.url }}">{{ item.label }}</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                {% endif %}
+                {% for child in item.children %}
+                  <li><a class="dropdown-item" href="{{ child.url }}">{{ child.label }}</a></li>
+                {% endfor %}
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ item.url }}">{{ item.label }}</a></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</nav>

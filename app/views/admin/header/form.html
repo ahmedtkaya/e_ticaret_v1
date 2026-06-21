@@ -1,0 +1,82 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ 'Menu Ogesi Duzenle' if item else 'Yeni Menu Ogesi' }}{% endblock %}
+{% block heading %}{{ 'Menu Ogesi Duzenle' if item else 'Yeni Menu Ogesi' }}{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="col-md-6">
+<form method="post" action="{{ '/admin/header/' ~ item.id ~ '/duzenle' if item else '/admin/header/yeni' }}">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="mb-3">
+      <label class="form-label">Etiket *</label>
+      <input name="label" class="form-control" required value="{{ item.label if item else '' }}">
+      <div class="form-text">Menude gorunecek metin.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Baglanti Tipi *</label>
+      <select name="link_type" id="link_type" class="form-select">
+        <option value="category" {% if item and item.link_type == 'category' %}selected{% endif %}>Kategori</option>
+        <option value="page" {% if item and item.link_type == 'page' %}selected{% endif %}>Statik Sayfa</option>
+      </select>
+    </div>
+    <div class="mb-3" data-link="category">
+      <label class="form-label">Kategori</label>
+      <select name="category_id" class="form-select">
+        <option value="">— Secin —</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if item and item.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3" data-link="page">
+      <label class="form-label">Statik Sayfa</label>
+      <select name="page_id" class="form-select">
+        <option value="">— Secin —</option>
+        {% for p in pages %}
+          <option value="{{ p.id }}" {% if item and item.page_id == p.id %}selected{% endif %}>{{ p.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Ust Menu Ogesi</label>
+      <select name="parent_id" class="form-select">
+        <option value="">— Ust Seviye —</option>
+        {% for p in parents %}
+          <option value="{{ p.id }}" {% if item and item.parent_id == p.id %}selected{% endif %}>{{ p.label }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-text">Bir ust ogeye baglarsaniz dropdown alt ogesi olur (en fazla iki seviye).</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Siralama</label>
+      <input name="sort_order" type="number" class="form-control" value="{{ item.sort_order if item else 0 }}">
+    </div>
+    {% if item %}
+    <div class="form-check mb-3">
+      <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active"
+             {% if item.is_active %}checked{% endif %}>
+      <label class="form-check-label" for="active">Aktif</label>
+    </div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+    <a href="/admin/header" class="btn btn-outline-secondary">Iptal</a>
+  </div></div>
+</form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // Baglanti tipine gore kategori/sayfa secimini goster-gizle.
+  (function () {
+    var sel = document.getElementById('link_type');
+    var groups = document.querySelectorAll('[data-link]');
+    function sync() {
+      groups.forEach(function (g) {
+        g.style.display = g.getAttribute('data-link') === sel.value ? '' : 'none';
+      });
+    }
+    sel.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+{% endblock %}

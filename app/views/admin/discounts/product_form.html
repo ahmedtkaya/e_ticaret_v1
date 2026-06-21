@@ -1,0 +1,59 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Urun/Kategori Indirimi{% endblock %}
+{% block heading %}Urun / Kategori Indirimi{% endblock %}
+{% block content %}
+<div class="col-md-7">
+<form method="post" action="/admin/indirimler/urun/yeni">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="mb-3">
+      <label class="form-label">Hedef Tipi</label>
+      <select name="target" class="form-select" id="targetSel" onchange="toggleTarget()">
+        <option value="product">Belirli Urun</option>
+        <option value="category">Tum Kategori</option>
+      </select>
+    </div>
+    <div class="mb-3" id="productBox">
+      <label class="form-label">Urun</label>
+      <select name="product_id" class="form-select">
+        <option value="">— Secin —</option>
+        {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3 d-none" id="categoryBox">
+      <label class="form-label">Kategori</label>
+      <select name="category_id" class="form-select">
+        <option value="">— Secin —</option>
+        {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Indirim Tipi</label>
+        <select name="discount_type" class="form-select">
+          <option value="percent">Yuzde (%)</option>
+          <option value="fixed">Sabit Tutar (TL)</option>
+        </select>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Deger</label>
+        <input name="value" type="number" step="0.01" min="0.01" class="form-control" required>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">Baslangic</label><input type="datetime-local" name="starts_at" class="form-control"></div>
+      <div class="col-md-6 mb-3"><label class="form-label">Bitis</label><input type="datetime-local" name="ends_at" class="form-control"></div>
+    </div>
+    <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+    <a href="/admin/indirimler" class="btn btn-outline-secondary">Iptal</a>
+  </div></div>
+</form>
+</div>
+<script>
+function toggleTarget(){
+  var t=document.getElementById('targetSel').value;
+  document.getElementById('productBox').classList.toggle('d-none', t!=='product');
+  document.getElementById('categoryBox').classList.toggle('d-none', t!=='category');
+}
+</script>
+{% endblock %}

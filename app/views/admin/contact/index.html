@@ -1,0 +1,121 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Iletisim{% endblock %}
+{% block heading %}Site Yonetimi · Iletisim{% endblock %}
+{% block content %}
+
+<div class="row g-4">
+  <!-- AYARLAR -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-sliders"></i> Iletisim Sayfasi Ayarlari</h5>
+      <p class="text-muted small">Bu alanlar storefront <a href="/iletisim" target="_blank">/iletisim</a> sayfasinda gosterilir.</p>
+
+      <form method="post" action="/admin/iletisim/ayarlar">
+        {{ csrf_input() }}
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Form Basligi</label>
+          <input name="title" class="form-control" maxlength="200" value="{{ cfg.title }}">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Giris Metni (form altyazisi)</label>
+          <textarea name="intro" class="form-control" rows="2" maxlength="500">{{ cfg.intro }}</textarea>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Adres Basligi</label>
+            <input name="address_title" class="form-control" maxlength="120" value="{{ cfg.address_title }}">
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Adres</label>
+            <textarea name="address" class="form-control" rows="2" maxlength="400">{{ cfg.address }}</textarea>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Telefon</label>
+            <input name="phone" class="form-control" maxlength="40" value="{{ cfg.phone }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">E-posta</label>
+            <input name="email" type="email" class="form-control" maxlength="255" value="{{ cfg.email }}">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Harita Embed Baglantisi (opsiyonel)</label>
+          <textarea name="map_embed" class="form-control" rows="2" placeholder="https://www.google.com/maps/embed?...">{{ cfg.map_embed }}</textarea>
+          <div class="form-text">
+            Google Haritalar &rsaquo; Paylaş &rsaquo; <b>Haritayı yerleştir</b> &rsaquo; iframe içindeki <code>src="..."</code> bağlantısını yapıştırın.
+            Boş bırakırsanız <b>adresten otomatik</b> harita gösterilir. (Yalnızca google.com/maps bağlantıları kabul edilir.)
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Yol Tarifi Baglantisi (opsiyonel)</label>
+          <input name="directions_url" class="form-control" placeholder="https://www.google.com/maps/dir/?..." value="{{ cfg.directions_url }}">
+          <div class="form-text">"Yol Tarifi Al" düğmesinin bağlantısı. Boşsa adresten üretilir.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Konu Secenekleri</label>
+          <textarea name="subjects" class="form-control" rows="4">{{ cfg.subjects }}</textarea>
+          <div class="form-text">Her satır, formdaki "Danışmak İstediğiniz Husus" açılır listesinde bir seçenektir.</div>
+        </div>
+
+        <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- GELEN KUTUSU -->
+  <div class="col-lg-5">
+    <h5 class="mb-3">
+      <i class="bi bi-inbox"></i> Gelen Mesajlar
+      {% if unread %}<span class="badge bg-danger">{{ unread }} yeni</span>{% endif %}
+    </h5>
+
+    {% for m in messages %}
+    <div class="card border-0 shadow-sm mb-2 {% if not m.is_read %}border-start border-4 border-danger{% endif %}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="fw-semibold">
+            {{ m.full_name }}
+            {% if not m.is_read %}<span class="badge bg-danger ms-1">Yeni</span>{% endif %}
+          </div>
+          <span class="badge bg-light text-dark">{{ m.subject }}</span>
+        </div>
+        <div class="small text-muted mt-1">
+          <a href="mailto:{{ m.email }}" class="text-decoration-none">{{ m.email }}</a>
+          · <a href="tel:{{ m.phone }}" class="text-decoration-none">{{ m.phone }}</a>
+        </div>
+        <p class="mb-2 mt-2 small" style="white-space:pre-wrap">{{ m.message }}</p>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="text-muted" style="font-size:.75rem">{{ m.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+          <div class="d-flex gap-1">
+            <form action="/admin/iletisim/mesaj/{{ m.id }}/okundu" method="post">
+              {{ csrf_input() }}
+              <input type="hidden" name="read" value="{{ 'false' if m.is_read else 'true' }}">
+              <button class="btn btn-sm btn-outline-secondary" title="{{ 'Okunmadı işaretle' if m.is_read else 'Okundu işaretle' }}">
+                <i class="bi {{ 'bi-envelope' if m.is_read else 'bi-envelope-open' }}"></i>
+              </button>
+            </form>
+            <form action="/admin/iletisim/mesaj/{{ m.id }}/sil" method="post" data-confirm="Mesaj silinsin mi?">
+              {{ csrf_input() }}
+              <button class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm"><div class="card-body text-muted small">
+      Henüz mesaj yok.
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

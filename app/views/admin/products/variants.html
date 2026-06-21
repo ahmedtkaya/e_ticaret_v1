@@ -1,0 +1,90 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ product.name }} | Varyantlar{% endblock %}
+{% block heading %}Varyantlar: {{ product.name }}{% endblock %}
+{% block content %}
+
+<a href="/admin/urunler/{{ product.id }}/duzenle" class="btn btn-sm btn-outline-secondary mb-3">
+  <i class="bi bi-arrow-left"></i> Urune Don
+</a>
+
+<p class="text-muted">
+  Temel urun fiyati: <strong>{{ product.price | price }}</strong>.
+  Bir varyantin satis fiyati = temel fiyat + fiyat farki.
+</p>
+
+{% if not attributes %}
+  <div class="alert alert-warning">
+    Once <a href="/admin/varyantlar">Varyantlar</a> bolumunden en az bir varyant tipi ve degeri tanimlayin.
+  </div>
+{% else %}
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <h6 class="card-title mb-3">Yeni Varyant Ekle</h6>
+    <form method="post" action="/admin/urunler/{{ product.id }}/varyantlar/ekle" class="row g-3 align-items-end">
+      {{ csrf_input() }}
+      {% for a in attributes %}
+      <div class="col-md-3">
+        <label class="form-label">{{ a.name }}</label>
+        <select name="value_ids" class="form-select">
+          <option value="">— Yok —</option>
+          {% for v in a.values %}{% if v.is_active %}<option value="{{ v.id }}">{{ v.value }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+      <div class="col-md-2">
+        <label class="form-label">Stok</label>
+        <input name="stock" type="number" min="0" class="form-control" value="0">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Fiyat Farki (TL)</label>
+        <input name="price_diff" type="number" step="0.01" class="form-control" value="0">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">SKU</label>
+        <input name="sku" class="form-control" placeholder="opsiyonel">
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Ekle</button>
+      </div>
+    </form>
+    <small class="text-muted">Her tipten en fazla bir deger secin. Bos biraktiklariniz yok sayilir.</small>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Kombinasyon</th><th style="width:110px">SKU</th><th style="width:140px">Fiyat Farki</th><th style="width:110px">Stok</th><th style="width:90px">Aktif</th><th class="text-end" style="width:120px">Islemler</th></tr>
+      </thead>
+      <tbody>
+        {% for v in variants %}
+        {# HTML5 form= attribute: alanlar farkli td'lerde ama tek forma baglanir. #}
+        <tr>
+          <td class="fw-semibold">{{ v.label or '—' }}</td>
+          <td><input form="vf-{{ v.id }}" name="sku" class="form-control form-control-sm" value="{{ v.sku or '' }}"></td>
+          <td><input form="vf-{{ v.id }}" name="price_diff" type="number" step="0.01" class="form-control form-control-sm" value="{{ v.price_diff }}"></td>
+          <td><input form="vf-{{ v.id }}" name="stock" type="number" min="0" class="form-control form-control-sm" value="{{ v.stock }}"></td>
+          <td class="text-center">
+            <input form="vf-{{ v.id }}" type="checkbox" class="form-check-input" name="is_active" value="true" {% if v.is_active %}checked{% endif %}>
+          </td>
+          <td class="text-end">
+            <form id="vf-{{ v.id }}" method="post" action="/admin/urunler/{{ product.id }}/varyantlar/{{ v.id }}/duzenle" class="d-inline">{{ csrf_input() }}</form>
+            <button form="vf-{{ v.id }}" class="btn btn-sm btn-outline-primary" title="Kaydet"><i class="bi bi-save"></i></button>
+            <form method="post" action="/admin/urunler/{{ product.id }}/varyantlar/{{ v.id }}/sil" class="d-inline" data-confirm="Varyant pasiflestirilsin mi?">
+              {{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Bu urunde henuz varyant yok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

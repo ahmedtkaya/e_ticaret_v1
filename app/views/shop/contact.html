@@ -1,0 +1,175 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}İletişim{% endblock %}
+{% block meta_description %}Bize yazın & danışın. Talebinizi bırakın, en kısa sürede dönüş yapalım.{% endblock %}
+
+{% block extra_head %}
+<style>
+  .contact-page { --c-accent:#0e6b57; --c-accent-2:#14b8a6; }
+  .contact-card { border:1px solid #eef0f2; border-radius:14px; background:#fff;
+    box-shadow:0 6px 24px rgba(17,24,39,.05); }
+  .contact-form-card { padding:2rem 2rem 2.25rem; }
+  .contact-title { font-weight:800; letter-spacing:.04em; margin-bottom:.4rem;
+    color:#16241f; }
+  .contact-title::after { content:""; display:block; width:54px; height:4px;
+    margin-top:.5rem; border-radius:4px;
+    background:linear-gradient(90deg,var(--c-accent),var(--c-accent-2)); }
+  .contact-intro { color:#9aa3ad; font-size:.92rem; line-height:1.6; max-width:34rem; }
+  .contact-page .form-label { text-transform:uppercase; font-size:.72rem;
+    font-weight:700; letter-spacing:.06em; color:#5b6571; margin-bottom:.35rem; }
+  .contact-page .form-control, .contact-page .form-select {
+    border:1px solid #e3e7eb; border-radius:9px; padding:.7rem .85rem;
+    font-size:.95rem; color:#1f2937; }
+  .contact-page .form-control:focus, .contact-page .form-select:focus {
+    border-color:var(--c-accent-2); box-shadow:0 0 0 .2rem rgba(20,184,166,.15); }
+  .contact-page .form-control::placeholder { color:#b6bdc6; }
+  .btn-contact { width:100%; border:0; border-radius:10px; padding:.95rem;
+    color:#fff; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    background:linear-gradient(135deg,#0d3b2e 0%,var(--c-accent) 60%,var(--c-accent-2) 130%);
+    transition:filter .15s ease, transform .05s ease; }
+  .btn-contact:hover { filter:brightness(1.08); color:#fff; }
+  .btn-contact:active { transform:translateY(1px); }
+
+  /* Harita kart */
+  .contact-map-card { position:relative; overflow:hidden; padding:0; min-height:520px; }
+  .contact-map-card iframe, .contact-map-placeholder { position:absolute; inset:0;
+    width:100%; height:100%; border:0; }
+  .contact-map-placeholder { display:flex; flex-direction:column; gap:.5rem;
+    align-items:center; justify-content:center; color:#9aa3ad; background:#f3f5f7;
+    text-align:center; padding:2rem; }
+  .map-info { position:absolute; top:18px; left:18px; right:auto; max-width:310px;
+    background:#fff; border-radius:12px; padding:.85rem 1rem;
+    box-shadow:0 8px 24px rgba(17,24,39,.18); }
+  .map-info .mi-title { font-weight:700; font-size:1rem; color:#16241f; line-height:1.2; }
+  .map-info .mi-addr { font-size:.82rem; color:#6b7480; margin-top:.2rem; line-height:1.45; }
+  .map-info .mi-links { display:flex; gap:.4rem; margin-top:.6rem; }
+  .map-info .mi-btn { width:34px; height:34px; display:inline-flex; align-items:center;
+    justify-content:center; border-radius:9px; background:#eef7f4; color:var(--c-accent);
+    border:1px solid #dcefe7; text-decoration:none; }
+  .map-info .mi-btn:hover { background:var(--c-accent); color:#fff; }
+  .map-info .mi-contact { margin-top:.55rem; font-size:.8rem; }
+  .map-info .mi-contact a { color:#475260; text-decoration:none; display:flex;
+    align-items:center; gap:.4rem; }
+  .map-info .mi-contact a:hover { color:var(--c-accent); }
+  .btn-directions { position:absolute; right:16px; bottom:16px;
+    background:#16241f; color:#fff; border-radius:9px; padding:.65rem 1.1rem;
+    font-weight:700; letter-spacing:.05em; text-transform:uppercase; font-size:.78rem;
+    text-decoration:none; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+  .btn-directions:hover { background:var(--c-accent); color:#fff; }
+
+  @media (max-width: 991.98px) {
+    .contact-map-card { min-height:380px; }
+    .contact-form-card { padding:1.5rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set f = form or {} %}
+<div class="contact-page">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Ana Sayfa</a></li>
+      <li class="breadcrumb-item active" aria-current="page">İletişim</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4 align-items-stretch">
+    <!-- SOL: Form -->
+    <div class="col-lg-6">
+      <div class="contact-card contact-form-card h-100">
+        <h2 class="h4 contact-title">{{ cfg.title }}</h2>
+        {% if cfg.intro %}<p class="contact-intro mt-3">{{ cfg.intro }}</p>{% endif %}
+
+        {% if error %}<div class="alert alert-danger py-2 mt-3">{{ error }}</div>{% endif %}
+
+        <form method="post" action="/iletisim" class="mt-3">
+          {{ csrf_input() }}
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="c-name">Adınız</label>
+              <input type="text" id="c-name" name="name" class="form-control" placeholder="Adınız"
+                     maxlength="120" required value="{{ f.name or '' }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="c-surname">Soyadınız</label>
+              <input type="text" id="c-surname" name="surname" class="form-control" placeholder="Soyadınız"
+                     maxlength="120" required value="{{ f.surname or '' }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="c-email">E-posta Adresiniz</label>
+              <input type="email" id="c-email" name="email" class="form-control" placeholder="ornek@email.com"
+                     maxlength="255" required value="{{ f.email or '' }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="c-phone">Telefon Numaranız</label>
+              <input type="tel" id="c-phone" name="phone" class="form-control" placeholder="05XX XXX XX XX"
+                     maxlength="40" required value="{{ f.phone or '' }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="c-subject">Danışmak İstediğiniz Husus</label>
+              <select id="c-subject" name="subject" class="form-select" required>
+                <option value="" {% if not f.subject %}selected{% endif %} disabled>Konu Seçiniz</option>
+                {% for s in cfg.subject_list %}
+                <option value="{{ s }}" {% if f.subject == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="c-message">Hâliniz / Mesajınız</label>
+              <textarea id="c-message" name="message" class="form-control" rows="5"
+                        placeholder="Mesajınızı buraya yazın..." maxlength="4000" required>{{ f.message or '' }}</textarea>
+            </div>
+            <div class="col-12 mt-1">
+              <button type="submit" class="btn-contact">
+                <i class="bi bi-send"></i> Talebi İlet
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- SAĞ: Harita -->
+    <div class="col-lg-6">
+      <div class="contact-card contact-map-card h-100">
+        {% if cfg.map_embed_url %}
+          <iframe src="{{ cfg.map_embed_url }}" loading="lazy" allowfullscreen
+                  referrerpolicy="no-referrer-when-downgrade" title="Harita"></iframe>
+        {% else %}
+          <div class="contact-map-placeholder">
+            <i class="bi bi-geo-alt-fill fs-1"></i>
+            <span>Harita için yönetim panelinden adres veya harita bağlantısı girin.</span>
+          </div>
+        {% endif %}
+
+        {% if cfg.address or cfg.phone or cfg.email %}
+        <div class="map-info">
+          <div class="mi-title">{{ cfg.address_title }}</div>
+          {% if cfg.address %}<div class="mi-addr">{{ cfg.address }}</div>{% endif %}
+          {% if cfg.directions_link %}
+          <div class="mi-links">
+            <a class="mi-btn" href="{{ cfg.directions_link }}" target="_blank" rel="noopener"
+               title="Haritada aç"><i class="bi bi-box-arrow-up-right"></i></a>
+            <a class="mi-btn" href="{{ cfg.directions_link }}" target="_blank" rel="noopener"
+               title="Yol tarifi"><i class="bi bi-signpost-split"></i></a>
+          </div>
+          {% endif %}
+          {% if cfg.phone or cfg.email %}
+          <div class="mi-contact">
+            {% if cfg.phone %}<a href="tel:{{ cfg.phone }}"><i class="bi bi-telephone"></i> {{ cfg.phone }}</a>{% endif %}
+            {% if cfg.email %}<a href="mailto:{{ cfg.email }}"><i class="bi bi-envelope"></i> {{ cfg.email }}</a>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if cfg.directions_link %}
+        <a class="btn-directions" href="{{ cfg.directions_link }}" target="_blank" rel="noopener">
+          <i class="bi bi-cursor"></i> Yol Tarifi Al
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

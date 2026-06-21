@@ -1,0 +1,81 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ attribute.name }} | Varyant Tipi{% endblock %}
+{% block heading %}Varyant Tipi: {{ attribute.name }}{% endblock %}
+{% block content %}
+
+<a href="/admin/varyantlar" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> Varyantlar</a>
+
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="card-title mb-3">Tip Bilgileri</h6>
+        <form method="post" action="/admin/varyantlar/{{ attribute.id }}/duzenle">
+          {{ csrf_input() }}
+          <div class="mb-3">
+            <label class="form-label">Tip Adi *</label>
+            <input name="name" class="form-control" required value="{{ attribute.name }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Siralama</label>
+            <input name="sort_order" type="number" class="form-control" value="{{ attribute.sort_order }}">
+          </div>
+          <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active" {% if attribute.is_active %}checked{% endif %}>
+            <label class="form-check-label" for="active">Aktif</label>
+          </div>
+          <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+        </form>
+
+        <hr>
+        <h6 class="card-title mb-3">Yeni Deger</h6>
+        <form method="post" action="/admin/varyantlar/{{ attribute.id }}/deger" class="row g-2 align-items-end">
+          {{ csrf_input() }}
+          <div class="col-7">
+            <label class="form-label">Deger *</label>
+            <input name="value" class="form-control" required placeholder="Orn. Kirmizi, M">
+          </div>
+          <div class="col-3">
+            <label class="form-label">Sira</label>
+            <input name="sort_order" type="number" class="form-control" value="0">
+          </div>
+          <div class="col-2">
+            <button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="card-title mb-3">Degerler</h6>
+        {% for v in attribute.values %}
+        <form method="post" action="/admin/varyantlar/deger/{{ v.id }}/duzenle" class="row g-2 align-items-center mb-2">
+          {{ csrf_input() }}
+          <input type="hidden" name="attribute_id" value="{{ attribute.id }}">
+          <div class="col-5"><input name="value" class="form-control form-control-sm" value="{{ v.value }}"></div>
+          <div class="col-2"><input name="sort_order" type="number" class="form-control form-control-sm" value="{{ v.sort_order }}"></div>
+          <div class="col-3 form-check ms-2">
+            <input type="checkbox" class="form-check-input" name="is_active" value="true" id="v{{ v.id }}" {% if v.is_active %}checked{% endif %}>
+            <label class="form-check-label small" for="v{{ v.id }}">Aktif</label>
+          </div>
+          <div class="col-2 d-flex gap-1">
+            <button class="btn btn-sm btn-outline-primary" title="Kaydet"><i class="bi bi-save"></i></button>
+          </div>
+        </form>
+        <form method="post" action="/admin/varyantlar/deger/{{ v.id }}/sil" class="mb-3" data-confirm="Deger pasiflestirilsin mi?">
+          {{ csrf_input() }}
+          <input type="hidden" name="attribute_id" value="{{ attribute.id }}">
+          <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Sil</button>
+        </form>
+        {% else %}
+        <p class="text-muted">Henuz deger yok. Soldan ekleyin.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

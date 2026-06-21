@@ -1,0 +1,44 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Yeni Kupon{% endblock %}
+{% block heading %}Yeni Kupon{% endblock %}
+{% block content %}
+<div class="col-md-7">
+<form method="post" action="/admin/indirimler/kupon/yeni">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="mb-3">
+      <label class="form-label">Kupon Kodu <small class="text-muted">(bos: otomatik kampanya)</small></label>
+      <input name="code" class="form-control" placeholder="orn. HOSGELDIN10">
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Tip</label>
+        <select name="discount_type" class="form-select">
+          <option value="percent">Yuzde (%)</option>
+          <option value="fixed">Sabit Tutar (TL)</option>
+          <option value="free_shipping">Ucretsiz Kargo</option>
+        </select>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Deger</label>
+        <input name="value" type="number" step="0.01" min="0" class="form-control" value="0">
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">Min. Sepet Tutari</label><input name="min_cart_total" type="number" step="0.01" class="form-control"></div>
+      <div class="col-md-6 mb-3"><label class="form-label">Maks. Indirim (tavan)</label><input name="max_discount" type="number" step="0.01" class="form-control"></div>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">Toplam Kullanim Limiti</label><input name="usage_limit" type="number" min="1" class="form-control"></div>
+      <div class="col-md-6 mb-3"><label class="form-label">Kullanici Basina Limit</label><input name="per_user_limit" type="number" min="1" class="form-control"></div>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">Baslangic</label><input type="datetime-local" name="starts_at" class="form-control"></div>
+      <div class="col-md-6 mb-3"><label class="form-label">Bitis</label><input type="datetime-local" name="ends_at" class="form-control"></div>
+    </div>
+    <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+    <a href="/admin/indirimler" class="btn btn-outline-secondary">Iptal</a>
+  </div></div>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Icerik{% endblock %}
+{% block heading %}Icerik Yonetimi{% endblock %}
+{% block content %}
+
+<div class="row g-4">
+  <!-- SLIDER -->
+  <div class="col-lg-6">
+    <h5><i class="bi bi-images"></i> Slider Banner'lari</h5>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <form method="post" action="/admin/icerik/slider/yeni" enctype="multipart/form-data">
+        {{ csrf_input() }}
+        <div class="mb-2"><label class="form-label small">Gorsel (genis banner) *</label><input type="file" name="image" accept="image/*" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label small">Baslik</label><input name="title" class="form-control"></div>
+        <div class="mb-2"><label class="form-label small">Link</label><input name="link_url" class="form-control" placeholder="/kategori/..."></div>
+        <div class="mb-2"><label class="form-label small">Sira</label><input name="sort_order" type="number" value="0" class="form-control"></div>
+        <button class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Slider Ekle</button>
+      </form>
+    </div></div>
+
+    {% for s in sliders %}
+    <div class="card border-0 shadow-sm mb-2"><div class="card-body d-flex gap-2 align-items-center">
+      <img src="{{ s.image_url }}" style="width:120px;height:48px;object-fit:cover" class="rounded">
+      <div class="flex-grow-1 small">
+        <div>{{ s.title or '(basliksiz)' }}</div>
+        <div class="text-muted">Sira: {{ s.sort_order }} · {{ 'Aktif' if s.is_active else 'Pasif' }}</div>
+      </div>
+      <form action="/admin/icerik/slider/{{ s.id }}/durum" method="post">{{ csrf_input() }}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-toggle-on"></i></button></form>
+      <form action="/admin/icerik/slider/{{ s.id }}/sil" method="post" data-confirm="Silinsin mi?">{{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+    </div></div>
+    {% else %}<p class="text-muted small">Slider yok.</p>{% endfor %}
+  </div>
+
+  <!-- STORY -->
+  <div class="col-lg-6">
+    <h5><i class="bi bi-circle"></i> Story Highlights</h5>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <form method="post" action="/admin/icerik/story/yeni" enctype="multipart/form-data">
+        {{ csrf_input() }}
+        <div class="mb-2"><label class="form-label small">Kapak (kare/yuvarlak) *</label><input type="file" name="image" accept="image/*" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label small">Baslik *</label><input name="title" class="form-control" required maxlength="120"></div>
+        <div class="mb-2"><label class="form-label small">Link</label><input name="link_url" class="form-control" placeholder="/kategori/..."></div>
+        <div class="mb-2"><label class="form-label small">Sira</label><input name="sort_order" type="number" value="0" class="form-control"></div>
+        <button class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Story Ekle</button>
+      </form>
+    </div></div>
+
+    {% for s in stories %}
+    <div class="card border-0 shadow-sm mb-2"><div class="card-body d-flex gap-2 align-items-center">
+      <img src="{{ s.image_url }}" style="width:48px;height:48px;object-fit:cover" class="rounded-circle">
+      <div class="flex-grow-1 small">
+        <div>{{ s.title }}</div>
+        <div class="text-muted">Sira: {{ s.sort_order }} · {{ 'Aktif' if s.is_active else 'Pasif' }}</div>
+      </div>
+      <form action="/admin/icerik/story/{{ s.id }}/durum" method="post">{{ csrf_input() }}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-toggle-on"></i></button></form>
+      <form action="/admin/icerik/story/{{ s.id }}/sil" method="post" data-confirm="Silinsin mi?">{{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+    </div></div>
+    {% else %}<p class="text-muted small">Story yok.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

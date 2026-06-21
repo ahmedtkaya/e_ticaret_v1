@@ -1,0 +1,49 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ page.title }} · Duzenle{% endblock %}
+{% block heading %}Site Yonetimi · {{ page.title }}{% endblock %}
+{% block content %}
+
+<div class="mb-3">
+  <a href="/admin/site-yonetimi" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Sayfalar</a>
+  <a href="/sayfa/{{ page.slug }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right"></i> Magazada Onizle</a>
+</div>
+
+<div class="row">
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <form method="post" action="/admin/site-yonetimi/{{ page.id }}/guncelle">
+        {{ csrf_input() }}
+        <div class="mb-3">
+          <label class="form-label">Baslik *</label>
+          <input name="title" class="form-control" required maxlength="200" value="{{ page.title }}">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Icerik</label>
+          <textarea name="content" rows="16" class="form-control" style="font-family: inherit;">{{ page.content }}</textarea>
+          <div class="form-text">Duz metin yazin; satir sonlari magazada korunur.</div>
+        </div>
+
+        <div class="row g-3 align-items-center mb-3">
+          <div class="col-auto">
+            <label class="form-label small mb-0">Sira</label>
+            <input name="sort_order" type="number" class="form-control" style="max-width:120px" value="{{ page.sort_order }}">
+          </div>
+          <div class="col-auto pt-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_active" id="edit_active" {% if page.is_active %}checked{% endif %}>
+              <label class="form-check-label small" for="edit_active">Yayinda (footer'da goster)</label>
+            </div>
+          </div>
+        </div>
+
+        {% if is_system %}
+          <p class="text-muted small"><i class="bi bi-info-circle"></i> Bu varsayilan bir sayfadir; baglantisi (/sayfa/{{ page.slug }}) sabittir ve sayfa silinemez.</p>
+        {% endif %}
+
+        <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

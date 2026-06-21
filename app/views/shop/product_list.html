@@ -1,0 +1,41 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}{{ title }} | Magaza{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h4 class="mb-0">{{ title }} <small class="text-muted fs-6">({{ result.total }} urun)</small></h4>
+  <form method="get" class="d-flex align-items-center gap-2">
+    {% if q is defined and q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <label class="small text-muted mb-0">Sirala:</label>
+    <select name="sort" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+      <option value="newest" {% if sort == 'newest' %}selected{% endif %}>En Yeni</option>
+      <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Fiyat (Artan)</option>
+      <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Fiyat (Azalan)</option>
+      <option value="name" {% if sort == 'name' %}selected{% endif %}>Isim (A-Z)</option>
+    </select>
+  </form>
+</div>
+
+{% if result["items"] %}
+  <div class="row row-cols-2 row-cols-md-4 g-3">
+    {% for p in result["items"] %}
+      <div class="col">{% with product=p %}{% include "partials/product_card.html" %}{% endwith %}</div>
+    {% endfor %}
+  </div>
+
+  {% if result.pages > 1 %}
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% for pno in range(1, result.pages + 1) %}
+        <li class="page-item {% if pno == result.page %}active{% endif %}">
+          <a class="page-link" href="?{% if q is defined and q %}q={{ q }}&{% endif %}sort={{ sort }}&page={{ pno }}">{{ pno }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+{% else %}
+  <div class="alert alert-info">Bu kriterlere uygun urun bulunamadi.</div>
+{% endif %}
+
+{% endblock %}

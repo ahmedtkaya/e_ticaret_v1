@@ -1,0 +1,182 @@
+{% extends "layouts/shop_base.html" %}
+{% import "partials/badges.html" as badges_m %}
+{% block title %}{{ product.name }} | Magaza{% endblock %}
+{% block meta_description %}{{ (product.description or product.name)[:160] }}{% endblock %}
+{% block extra_head %}
+  {# Inter fontu yalnizca urun detay sayfasinda yuklenir (design spec typography.font_family) #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+{% block extra_js %}<script src="/static/js/product-zoom.js?v=detay4"></script><script src="/static/js/product-variant.js?v=detay4"></script>{% endblock %}
+{% block content %}
+
+{# Premium minimal urun detay (design spec): acik gri zemin, max 1024px ortali,
+   solda galeri + sagda beyaz urun karti. Tum stiller shop.css'teki --pd-* token'lari uzerinden. #}
+<div class="pd-wrap">
+
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+      {% if product.category %}
+        <li class="breadcrumb-item"><a href="/kategori/{{ product.category.slug }}">{{ product.category.name }}</a></li>
+      {% endif %}
+      <li class="breadcrumb-item active">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="pd-grid">
+    {# --- SOL: gorsel galerisi (büyük gorsel + sol/sag ok + thumbnail seridi) --- #}
+    <div class="pd-gallery">
+      <div class="zoom-wrapper pd-main-image">
+        {% set primary = product.primary_image %}
+        <img id="main-product-image"
+             src="{{ primary.url if primary else 'https://via.placeholder.com/600x600?text=Gorsel+Yok' }}"
+             alt="{{ product.name }}">
+        {% if product.images|length > 1 %}
+          <button type="button" class="gallery-nav gallery-prev" aria-label="Onceki gorsel">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <button type="button" class="gallery-nav gallery-next" aria-label="Sonraki gorsel">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        {% endif %}
+      </div>
+      {% if product.images|length > 1 %}
+        <div class="product-thumbs">
+          {% for img in product.images %}
+            <img src="{{ img.url }}" data-full="{{ img.url }}"
+                 class="{% if img.is_primary %}active{% endif %}" alt="{{ img.alt or product.name }}">
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="pd-zoom-hint"><i class="bi bi-zoom-in"></i> Yakinlastirmak icin gorselin uzerine gelin veya tiklayin.</p>
+    </div>
+
+    {# --- SAG: beyaz urun karti --- #}
+    <div class="pd-card">
+      <h1 class="product-title">{{ product.name }}</h1>
+
+      {# --- Dekoratif degerlendirme (yorum sistemi yok): 5 bos yildiz --- #}
+      <div class="product-rating">
+        <span class="stars">{% for _ in range(5) %}<i class="bi bi-star"></i>{% endfor %}</span>
+        <span class="rating-count">(0)</span>
+      </div>
+
+      {% set active_badges = product.badges | selectattr('is_active') | list %}
+      {% if active_badges %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          {% for b in active_badges %}{{ badges_m.chip(b, lg=true) }}{% endfor %}
+        </div>
+      {% endif %}
+
+      {% if variant_view.attributes %}
+        {# --- Varyantli urun: fiyat/stok/aktif buton JS tarafindan guncellenir --- #}
+        <div class="price-block">
+          <span id="variant-original" class="price-old d-none"></span>
+          <span id="variant-price" class="price-now"></span>
+        </div>
+      {% else %}
+        <div class="price-block">
+          {% if product.discount_info and product.discount_info.has_discount %}
+            <span class="discount-pill"><i class="bi bi-tag-fill"></i> %{{ product.discount_info.percent_off }} İNDİRİM</span>
+            <span class="price-old">{{ product.price | price_lira }}</span>
+            <span class="price-now">{{ product.discount_info.final_price | price_lira }}</span>
+          {% else %}
+            <span class="price-now">{{ product.price | price_lira }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if product.sku %}<p class="product-sku">Urun Kodu: <span>{{ product.sku }}</span></p>{% endif %}
+
+      <p class="handmade-note">
+        <i class="bi bi-hand-index-thumb"></i> Her ürün <strong>el emeğiyle özenle hazırlanır</strong> &mdash; size özel üretim
+      </p>
+
+      {% if variant_view.attributes %}
+        <div id="variant-selectors" class="mb-3" data-variants='{{ variant_view.variants | tojson }}'>
+          {% for a in variant_view.attributes %}
+          <div class="mb-3 variant-group" data-attr="{{ a.id }}">
+            <label class="form-label mb-1">{{ a['name'] }}</label>
+            <div class="d-flex flex-wrap gap-2">
+              {% for v in a['values'] %}
+              <button type="button" class="btn btn-outline-secondary btn-sm variant-option"
+                      data-attr="{{ a['id'] }}" data-value="{{ v['id'] }}">{{ v['value'] }}</button>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <p id="variant-stock" class="small mb-2"></p>
+
+        <div class="qty-box">
+          <span class="qty-label">Adet Belirtin</span>
+          <div class="qty-stepper">
+            <button type="button" class="qty-btn" data-qty-step="-1" aria-label="Azalt"><i class="bi bi-dash"></i></button>
+            <input id="qty-input" type="number" min="1" value="1" class="qty-value" readonly>
+            <button type="button" class="qty-btn" data-qty-step="1" aria-label="Arttir"><i class="bi bi-plus"></i></button>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button id="variant-buy-btn" class="btn-buy-now variant-action" data-add-to-cart="{{ product.id }}" data-variant-id="" data-buy-now disabled>
+            <i class="bi bi-receipt"></i> HEMEN SATIN AL
+          </button>
+          <button id="variant-add-btn" class="btn-add-cart variant-action" data-add-to-cart="{{ product.id }}" data-variant-id="" disabled>
+            <i class="bi bi-bag"></i> SEPETE EKLE
+          </button>
+        </div>
+        <div id="variant-hint" class="text-muted small mt-2">Lutfen tum secenekleri secin.</div>
+
+      {% else %}
+        {% if product.stock > 0 %}
+          <div class="qty-box">
+            <span class="qty-label">Adet Belirtin</span>
+            <div class="qty-stepper">
+              <button type="button" class="qty-btn" data-qty-step="-1" aria-label="Azalt"><i class="bi bi-dash"></i></button>
+              <input id="qty-input" type="number" min="1" max="{{ product.stock }}" value="1" class="qty-value" readonly>
+              <button type="button" class="qty-btn" data-qty-step="1" aria-label="Arttir"><i class="bi bi-plus"></i></button>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn-buy-now" data-add-to-cart="{{ product.id }}" data-buy-now>
+              <i class="bi bi-receipt"></i> HEMEN SATIN AL
+            </button>
+            <button class="btn-add-cart" data-add-to-cart="{{ product.id }}">
+              <i class="bi bi-bag"></i> SEPETE EKLE
+            </button>
+          </div>
+        {% else %}
+          <p class="text-danger mt-3"><i class="bi bi-x-circle"></i> Stokta yok</p>
+          <button class="btn btn-secondary btn-lg" disabled>Tukendi</button>
+        {% endif %}
+      {% endif %}
+
+      <ul class="trust-badges">
+        <li><i class="bi bi-shield-lock"></i> <strong>256-bit SSL</strong> ile güvenli ödeme</li>
+        <li><i class="bi bi-box-seam"></i> Özel ambalajlama ile <strong>hasarsız teslimat</strong></li>
+        <li><i class="bi bi-headset"></i> Sipariş sonrası <strong>7/24 destek</strong> hattı</li>
+      </ul>
+
+    </div>
+  </div>
+
+  {% if product.description %}
+    {# --- Urun aciklamasi: sekmeli kart tasarimi (DEGISTIRILMEDI — kullanici haric tuttu) --- #}
+    <div class="product-detail-tabs card border-0 shadow-sm rounded mt-4">
+      <div class="ptabs-head">
+        <span class="ptabs-tab active">
+          <i class="bi bi-file-earmark-text"></i> Aciklama
+        </span>
+      </div>
+      <div class="ptabs-body">
+        <div class="product-description">{{ product.description }}</div>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}

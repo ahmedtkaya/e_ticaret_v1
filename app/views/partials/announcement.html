@@ -1,0 +1,11 @@
+{# Header ustu duyuru seridi (ortalanmis tek satir). Renk/metin admin >
+   Ayarlar'dan gelir (setting_controller.get_announcement -> middleware ->
+   context). Yalnizca etkinse ve metin doluysa render edilir. Metin Jinja ile
+   otomatik escape edilir; renkler sunucuda hex'e dogrulanir (Bolum 7). #}
+{% if announcement and announcement.enabled and announcement.text %}
+<div class="announcement-bar"
+     style="background:{{ announcement.bg_color }};color:{{ announcement.text_color }}"
+     role="status" aria-label="Duyuru">
+  <span class="announcement-item">{{ announcement.text }}</span>
+</div>
+{% endif %}

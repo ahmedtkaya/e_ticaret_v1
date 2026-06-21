@@ -1,0 +1,45 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Header Menusu{% endblock %}
+{% block heading %}Header Menusu{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-muted small mb-0">Header'da gorunen menu ogeleri. Kategori yonetiminden bagimsizdir; her oge bir kategoriye veya statik sayfaya baglanir. "Ana Sayfa" linki her zaman ilk sirada gosterilir.</p>
+  <a href="/admin/header/yeni" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Yeni Menu Ogesi</a>
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Etiket</th><th>Hedef</th><th>Ust Oge</th><th>Sira</th><th>Durum</th><th class="text-end">Islemler</th></tr>
+      </thead>
+      <tbody>
+        {% for i in items %}
+        <tr>
+          <td>{% if i.parent_id %}<span class="text-muted">└ </span>{% endif %}{{ i.label }}</td>
+          <td>
+            {% if i.link_type == 'category' %}
+              <span class="badge bg-info-subtle text-info-emphasis">Kategori</span>
+              {{ cats[i.category_id].name if i.category_id and cats.get(i.category_id) else '—' }}
+            {% else %}
+              <span class="badge bg-warning-subtle text-warning-emphasis">Sayfa</span>
+              {{ pages[i.page_id].title if i.page_id and pages.get(i.page_id) else '—' }}
+            {% endif %}
+          </td>
+          <td>{{ by_id[i.parent_id].label if i.parent_id and by_id.get(i.parent_id) else '—' }}</td>
+          <td>{{ i.sort_order }}</td>
+          <td>{% if i.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
+          <td class="text-end">
+            <a href="/admin/header/{{ i.id }}/duzenle" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            <form action="/admin/header/{{ i.id }}/sil" method="post" class="d-inline" data-confirm="Menu ogesi silinsin mi?">
+              {{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Henuz menu ogesi yok. Sadece "Ana Sayfa" gosterilir.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

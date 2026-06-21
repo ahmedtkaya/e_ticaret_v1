@@ -1,0 +1,15 @@
+{# Rozet gosterimi icin tek dogruluk kaynagi makrosu.
+   Kullanim: {% import "partials/badges.html" as badges_m %}
+            {{ badges_m.chip(b) }}  veya  {{ badges_m.chip(b, lg=true) }}
+   Gorseli olan rozet (admin tasarimi) gorsel olarak; olmayan renkli etiket
+   olarak gosterilir. Inline stil -> hem admin hem magaza CSS'inden bagimsiz. #}
+{% macro chip(b, lg=false) %}
+{%- if b.image_url -%}
+  <img src="{{ b.image_url }}" alt="{{ b.name }}"
+       style="height:{{ '60px' if lg else '62px' }};width:auto;max-width:{{ '170px' if lg else '100px' }};object-fit:contain;">
+{%- else -%}
+  <span class="badge{% if lg %} fs-6{% endif %}" style="background-color:{{ b.bg_color }};color:{{ b.text_color }};">
+    {%- if b.icon %}<i class="bi {{ b.icon }}"></i> {% endif %}{{ b.name }}
+  </span>
+{%- endif -%}
+{% endmacro %}

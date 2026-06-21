@@ -1,0 +1,158 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ 'Rozet Duzenle' if badge else 'Yeni Rozet' }}{% endblock %}
+{% block heading %}{{ 'Rozet Duzenle' if badge else 'Yeni Rozet' }}{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="col-md-7">
+<form method="post" enctype="multipart/form-data"
+      action="{{ '/admin/rozetler/' ~ badge.id ~ '/duzenle' if badge else '/admin/rozetler/yeni' }}">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+
+    <div class="mb-3">
+      <label class="form-label">Rozet Adi *</label>
+      <input id="bd-name" name="name" class="form-control" required maxlength="60"
+             value="{{ badge.name if badge else '' }}" placeholder="Orn. Yeni, Cok Satan, El Yapimi">
+    </div>
+
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Arka Plan Rengi</label>
+        <input id="bd-bg" name="bg_color" type="color" class="form-control form-control-color"
+               value="{{ badge.bg_color if badge else '#0d6efd' }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Yazi Rengi</label>
+        <input id="bd-text" name="text_color" type="color" class="form-control form-control-color"
+               value="{{ badge.text_color if badge else '#ffffff' }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Konum</label>
+        <select name="position" class="form-select">
+          <option value="start" {% if not badge or badge.position == 'start' %}selected{% endif %}>Sol ust</option>
+          <option value="end" {% if badge and badge.position == 'end' %}selected{% endif %}>Sag ust</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-8 mb-3">
+        <label class="form-label">Ikon (opsiyonel)</label>
+        <input id="bd-icon" name="icon" class="form-control" maxlength="40"
+               value="{{ badge.icon if badge and badge.icon else '' }}" placeholder="Orn. bi-star-fill, bi-fire">
+        <div class="form-text">
+          <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icons</a>
+          sinif adi. Bos birakilirsa ikon gosterilmez.
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Siralama</label>
+        <input name="sort_order" type="number" class="form-control" value="{{ badge.sort_order if badge else 0 }}">
+      </div>
+    </div>
+
+    <hr>
+    <div class="mb-3">
+      <label class="form-label">Rozet Gorseli (opsiyonel)</label>
+      {% if badge and badge.image_url %}
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <img src="{{ badge.image_url }}" alt="{{ badge.name }}"
+               style="height:48px;width:auto;max-width:120px;object-fit:contain;border:1px solid #eee;border-radius:.25rem;padding:2px">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" name="remove_image" value="true" id="bd-remove">
+            <label class="form-check-label text-danger" for="bd-remove">Gorseli kaldir</label>
+          </div>
+        </div>
+      {% endif %}
+      <input id="bd-image" type="file" name="image" class="form-control" accept="image/*">
+      <div class="form-text">
+        PNG (seffaf zemin onerilir) / JPG / WEBP / GIF, en fazla 5 MB.
+        <strong>Gorsel yuklenirse</strong> rozet renk/ikon yerine bu tasarimla gosterilir.
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label d-block">Onizleme</label>
+      {# Gorsel onizleme (yuklenen yeni dosya veya mevcut gorsel) #}
+      <img id="bd-preview-img" alt="Rozet onizleme"
+           src="{{ badge.image_url if badge and badge.image_url else '' }}"
+           style="height:48px;width:auto;max-width:120px;object-fit:contain;{% if not (badge and badge.image_url) %}display:none;{% endif %}">
+      {# Renkli etiket onizleme (gorsel yoksa) #}
+      <span id="bd-preview" class="badge fs-6"
+            style="background-color:{{ badge.bg_color if badge else '#0d6efd' }};color:{{ badge.text_color if badge else '#ffffff' }};{% if badge and badge.image_url %}display:none;{% endif %}">
+        <i id="bd-preview-icon" class="bi {{ badge.icon if badge and badge.icon else '' }}"
+           {% if not (badge and badge.icon) %}style="display:none"{% endif %}></i>
+        <span id="bd-preview-text">{{ badge.name if badge else 'Rozet' }}</span>
+      </span>
+    </div>
+
+    {% if badge %}
+    <div class="form-check mb-3">
+      <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active"
+             {% if badge.is_active %}checked{% endif %}>
+      <label class="form-check-label" for="active">Aktif (magazada gosterilir)</label>
+    </div>
+    {% endif %}
+
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+    <a href="/admin/rozetler" class="btn btn-outline-secondary">Iptal</a>
+  </div></div>
+</form>
+</div>
+
+<script>
+(function () {
+  var name = document.getElementById('bd-name');
+  var bg = document.getElementById('bd-bg');
+  var text = document.getElementById('bd-text');
+  var icon = document.getElementById('bd-icon');
+  var image = document.getElementById('bd-image');
+  var removeImg = document.getElementById('bd-remove'); // duzenlemede olabilir
+  var preview = document.getElementById('bd-preview');
+  var previewText = document.getElementById('bd-preview-text');
+  var previewIcon = document.getElementById('bd-preview-icon');
+  var previewImg = document.getElementById('bd-preview-img');
+  var existingSrc = previewImg.getAttribute('src') || '';
+  var objectUrl = null;
+
+  function effectiveImageSrc() {
+    // Yeni secilen dosya onceliklidir.
+    if (image.files && image.files[0]) {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(image.files[0]);
+      return objectUrl;
+    }
+    // Mevcut gorsel, "kaldir" isaretli degilse gecerli.
+    if (existingSrc && !(removeImg && removeImg.checked)) return existingSrc;
+    return '';
+  }
+
+  function render() {
+    var src = effectiveImageSrc();
+    if (src) {
+      previewImg.src = src;
+      previewImg.style.display = '';
+      preview.style.display = 'none';
+      return;
+    }
+    previewImg.style.display = 'none';
+    preview.style.display = '';
+    preview.style.backgroundColor = bg.value;
+    preview.style.color = text.value;
+    previewText.textContent = name.value.trim() || 'Rozet';
+    var cls = icon.value.trim();
+    if (cls) {
+      previewIcon.className = 'bi ' + cls;
+      previewIcon.style.display = '';
+    } else {
+      previewIcon.style.display = 'none';
+    }
+  }
+
+  [name, bg, text, icon].forEach(function (el) { el.addEventListener('input', render); });
+  image.addEventListener('change', render);
+  if (removeImg) removeImg.addEventListener('change', render);
+  render();
+})();
+</script>
+{% endblock %}

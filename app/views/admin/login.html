@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yonetici Girisi | Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark">
+<div class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+  <div class="col-11 col-sm-8 col-md-5 col-lg-4">
+    <div class="card shadow border-0">
+      <div class="card-body p-4">
+        <h4 class="mb-4 text-center">
+          <i class="bi bi-shield-lock"></i> Yonetici Girisi
+        </h4>
+        {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+        <form method="post" action="/admin_login">
+          {{ csrf_input() }}
+          <div class="mb-3">
+            <label class="form-label">E-posta</label>
+            <input type="email" name="email" class="form-control" required value="{{ email or '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Parola</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-dark w-100">Giris Yap</button>
+        </form>
+        <p class="text-center mt-3 mb-0 small">
+          <a href="/" class="text-muted text-decoration-none"><i class="bi bi-shop"></i> Magazaya don</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}Siparislerim{% endblock %}
+{% block content %}
+{% set status_map = {
+  'pending':'Odeme Bekliyor','paid':'Odendi','preparing':'Hazirlaniyor',
+  'shipped':'Kargoda','delivered':'Teslim Edildi','cancelled':'Iptal','refunded':'Iade Edildi'
+} %}
+{% set status_color = {
+  'pending':'secondary','paid':'success','preparing':'info','shipped':'primary',
+  'delivered':'success','cancelled':'danger','refunded':'warning'
+} %}
+<h3 class="mb-4"><i class="bi bi-bag-check"></i> Siparislerim</h3>
+{% if not orders %}
+  <div class="alert alert-info">Henuz siparisiniz yok. <a href="/">Alisverise basla</a></div>
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Siparis No</th><th>Tarih</th><th>Tutar</th><th>Durum</th><th></th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td><strong>{{ o.order_number }}</strong></td>
+          <td class="small">{{ o.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+          <td>{{ o.total | price }}</td>
+          <td><span class="badge bg-{{ status_color[o.status.value] }}">{{ status_map[o.status.value] }}</span></td>
+          <td class="text-end"><a href="/hesabim/siparis/{{ o.order_number }}" class="btn btn-sm btn-outline-primary">Detay</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

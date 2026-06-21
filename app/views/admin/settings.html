@@ -1,0 +1,236 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Ayarlar{% endblock %}
+{% block heading %}Ayarlar{% endblock %}
+{% block content %}
+
+<h5 class="mb-3"><i class="bi bi-shield-lock"></i> iyzico Odeme</h5>
+
+<div class="alert {{ 'alert-success' if ready else 'alert-warning' }} d-flex align-items-center">
+  <i class="bi {{ 'bi-check-circle' if ready else 'bi-exclamation-triangle' }} me-2"></i>
+  {% if ready %}
+    iyzico anahtarlari tanimli. Odeme alinabilir. (Ortam: <strong>{{ iyzico_env }}</strong>)
+  {% else %}
+    iyzico API/Secret anahtarlari eksik. Odeme alabilmek icin doldurun. (Ortam: <strong>{{ iyzico_env }}</strong>)
+  {% endif %}
+</div>
+
+<div class="col-lg-7">
+<form method="post" action="/admin/ayarlar">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+
+    <div class="mb-3">
+      <label class="form-label">iyzico API Key</label>
+      {% if masked.iyzico_api_key.has_value %}
+        <div class="form-text mb-1">Mevcut: <code>{{ masked.iyzico_api_key.display }}</code> — degistirmek icin yeni deger girin.</div>
+      {% endif %}
+      <input name="iyzico_api_key" type="password" class="form-control" autocomplete="off"
+             placeholder="{{ 'Degistirmek icin yazin' if masked.iyzico_api_key.has_value else 'sandbox-...' }}">
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">iyzico Secret Key</label>
+      {% if masked.iyzico_secret_key.has_value %}
+        <div class="form-text mb-1">Mevcut: <code>{{ masked.iyzico_secret_key.display }}</code> — degistirmek icin yeni deger girin.</div>
+      {% endif %}
+      <input name="iyzico_secret_key" type="password" class="form-control" autocomplete="off"
+             placeholder="{{ 'Degistirmek icin yazin' if masked.iyzico_secret_key.has_value else 'sandbox-...' }}">
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">iyzico Base URL <small class="text-muted">(opsiyonel)</small></label>
+      <input name="iyzico_base_url" class="form-control" value="{{ masked.iyzico_base_url.display }}"
+             placeholder="{{ default_base_url }}">
+      <div class="form-text">Bos birakilirsa ortam (<strong>{{ iyzico_env }}</strong>) varsayilani kullanilir: {{ default_base_url }}</div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Callback URL (HTTPS)</label>
+      <input name="iyzico_callback_url" class="form-control" value="{{ masked.iyzico_callback_url.display }}"
+             placeholder="https://alanadiniz.com/odeme/callback">
+      <div class="form-text">iyzico odeme sonrasi bu adrese POST eder. Gecerli SSL gerekir.</div>
+    </div>
+
+    <button class="btn btn-primary"><i class="bi bi-shield-lock"></i> Kaydet</button>
+  </div></div>
+  <p class="text-muted small mt-2"><i class="bi bi-info-circle"></i> Anahtarlar veritabaninda <strong>sifreli (Fernet)</strong> saklanir, hicbir yerde aciktan loglanmaz.</p>
+</form>
+</div>
+
+<hr class="my-4">
+
+<h5 class="mb-3"><i class="bi bi-megaphone"></i> Duyuru Seridi</h5>
+<p class="text-muted small">
+  Header'in ustunde kayan bir duyuru seridi gosterir (kampanya, kargo bilgisi vb.).
+  Metni ve renkleri buradan duzenleyebilirsiniz. Serit yalnizca acikken ve metin
+  doluyken gosterilir.
+</p>
+
+<div class="col-lg-7">
+<form method="post" action="/admin/ayarlar/duyuru">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+
+    <div class="form-check form-switch mb-3">
+      <input class="form-check-input" type="checkbox" role="switch" id="announcement_enabled"
+             name="announcement_enabled" value="1" {{ 'checked' if announcement_settings.enabled }}>
+      <label class="form-check-label" for="announcement_enabled">Duyuru seridini goster</label>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Duyuru Metni</label>
+      <input id="announcement_text" name="announcement_text" class="form-control" maxlength="200"
+             value="{{ announcement_settings.text }}" placeholder="Orn: Tum siparislerde kargo bedava!">
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <label class="form-label">Arka Plan Rengi</label>
+        <input id="announcement_bg_color" name="announcement_bg_color" type="color"
+               class="form-control form-control-color" value="{{ announcement_settings.bg_color }}"
+               title="Arka plan rengi">
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label">Yazi Rengi</label>
+        <input id="announcement_text_color" name="announcement_text_color" type="color"
+               class="form-control form-control-color" value="{{ announcement_settings.text_color }}"
+               title="Yazi rengi">
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <label class="form-label small text-muted mb-1">Onizleme</label>
+      <div id="announcement_preview" class="rounded text-center py-2 px-3 text-truncate"
+           style="background:{{ announcement_settings.bg_color }};color:{{ announcement_settings.text_color }}">
+        {{ announcement_settings.text or 'Orn: Tum siparislerde kargo bedava!' }}
+      </div>
+    </div>
+
+    <button class="btn btn-primary mt-3"><i class="bi bi-megaphone"></i> Kaydet</button>
+  </div></div>
+</form>
+</div>
+
+<script>
+(function () {
+  const text = document.getElementById("announcement_text");
+  const bg = document.getElementById("announcement_bg_color");
+  const fg = document.getElementById("announcement_text_color");
+  const preview = document.getElementById("announcement_preview");
+  if (!preview) return;
+  function sync() {
+    preview.style.background = bg.value;
+    preview.style.color = fg.value;
+    preview.textContent = text.value.trim() || "Orn: Tum siparislerde kargo bedava!";
+  }
+  [text, bg, fg].forEach((el) => el.addEventListener("input", sync));
+})();
+</script>
+
+<hr class="my-4">
+
+<h5 class="mb-3"><i class="bi bi-search"></i> Arama Butonu</h5>
+<p class="text-muted small">
+  Header'daki "ARA" butonunun arka plan ve yazi rengini buradan ayarlayabilirsiniz.
+</p>
+
+<div class="col-lg-7">
+<form method="post" action="/admin/ayarlar/arama-butonu">
+  {{ csrf_input() }}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <label class="form-label">Buton Arka Plan Rengi</label>
+        <input id="search_btn_bg_color" name="search_button_bg_color" type="color"
+               class="form-control form-control-color" value="{{ search_button_settings.bg_color }}"
+               title="Buton arka plan rengi">
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label">Buton Yazi Rengi</label>
+        <input id="search_btn_text_color" name="search_button_text_color" type="color"
+               class="form-control form-control-color" value="{{ search_button_settings.text_color }}"
+               title="Buton yazi rengi">
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <label class="form-label small text-muted mb-1">Onizleme</label>
+      <div class="input-group" style="max-width:420px">
+        <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Ürün, kategori veya marka ara..." disabled>
+        <button id="search_btn_preview" type="button" class="btn fw-semibold" disabled
+                style="background:{{ search_button_settings.bg_color }};color:{{ search_button_settings.text_color }};border-color:{{ search_button_settings.bg_color }}">
+          ARA <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary mt-3"><i class="bi bi-search"></i> Kaydet</button>
+  </div></div>
+</form>
+</div>
+
+<script>
+(function () {
+  const bg = document.getElementById("search_btn_bg_color");
+  const fg = document.getElementById("search_btn_text_color");
+  const preview = document.getElementById("search_btn_preview");
+  if (!preview) return;
+  function sync() {
+    preview.style.background = bg.value;
+    preview.style.borderColor = bg.value;
+    preview.style.color = fg.value;
+  }
+  [bg, fg].forEach((el) => el.addEventListener("input", sync));
+})();
+</script>
+
+<hr class="my-4">
+
+<h5 class="mb-3"><i class="bi bi-image"></i> Site Logosu</h5>
+<p class="text-muted small">
+  Header (ust menu) ve footer (alt bilgi) icin ayri logo yukleyebilirsiniz. Logo
+  yuklenmezse varsayilan metin/ikon gosterilir. Footer logosu bos birakilirsa
+  header logosu kullanilir. Onerilen: seffaf arka planli <strong>PNG/WEBP</strong>,
+  en fazla 5 MB. Footer koyu zeminde oldugu icin acik renkli bir logo onerilir.
+</p>
+
+<div class="row g-4">
+  {% set logo_slots = [
+    ('header', 'Header Logosu', 'Ust menude solda gosterilir (beyaz zemin).', 'bg-white'),
+    ('footer', 'Footer Logosu', 'Sayfa altinda gosterilir (koyu zemin).', 'bg-dark')
+  ] %}
+  {% for slot, title, hint, preview_bg in logo_slots %}
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100"><div class="card-body">
+      <h6 class="mb-1">{{ title }}</h6>
+      <p class="form-text mt-0">{{ hint }}</p>
+
+      {% if logos[slot] %}
+        <div class="{{ preview_bg }} border rounded p-3 mb-2 text-center">
+          <img src="{{ logos[slot] }}" alt="{{ title }}" style="max-height:60px;width:auto">
+        </div>
+      {% else %}
+        <div class="border rounded p-3 mb-2 text-center text-muted small">Logo yuklenmedi</div>
+      {% endif %}
+
+      <form method="post" action="/admin/ayarlar/logo" enctype="multipart/form-data" class="d-flex gap-2 align-items-start">
+        {{ csrf_input() }}
+        <input type="hidden" name="slot" value="{{ slot }}">
+        <input type="file" name="image" accept="image/*" class="form-control form-control-sm" required>
+        <button class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-upload"></i> Yukle</button>
+      </form>
+
+      {% if logos[slot] %}
+        <form method="post" action="/admin/ayarlar/logo/sil" class="mt-2" data-confirm="Logo kaldirilsin mi?">
+          {{ csrf_input() }}
+          <input type="hidden" name="slot" value="{{ slot }}">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Logoyu Kaldir</button>
+        </form>
+      {% endif %}
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

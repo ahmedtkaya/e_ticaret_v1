@@ -1,0 +1,60 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Indirimler{% endblock %}
+{% block heading %}Indirimler{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-end gap-2 mb-3">
+  <a href="/admin/indirimler/urun/yeni" class="btn btn-outline-primary"><i class="bi bi-plus-lg"></i> Urun/Kategori Indirimi</a>
+  <a href="/admin/indirimler/kupon/yeni" class="btn btn-primary"><i class="bi bi-ticket-perforated"></i> Yeni Kupon</a>
+</div>
+
+<h5 class="mt-2">Urun / Kategori Bazli Indirimler</h5>
+<div class="card border-0 shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Hedef</th><th>Tip</th><th>Deger</th><th>Baslangic</th><th>Bitis</th><th>Durum</th><th class="text-end">Islem</th></tr></thead>
+      <tbody>
+        {% for d in product_discounts %}
+        <tr>
+          <td>{% if d.product_id %}Urun #{{ d.product_id }}{% elif d.category_id %}Kategori #{{ d.category_id }}{% endif %}</td>
+          <td>{{ 'Yuzde' if d.discount_type.value == 'percent' else 'Sabit' }}</td>
+          <td>{% if d.discount_type.value == 'percent' %}%{{ d.value }}{% else %}{{ d.value | price }}{% endif %}</td>
+          <td class="small">{{ d.starts_at.strftime('%d.%m.%Y') if d.starts_at else '—' }}</td>
+          <td class="small">{{ d.ends_at.strftime('%d.%m.%Y') if d.ends_at else '—' }}</td>
+          <td>{% if d.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
+          <td class="text-end">
+            <form action="/admin/indirimler/urun/{{ d.id }}/durum" method="post" class="d-inline">{{ csrf_input() }}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-toggle-on"></i></button></form>
+            <form action="/admin/indirimler/urun/{{ d.id }}/sil" method="post" class="d-inline" data-confirm="Silinsin mi?">{{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="text-center text-muted py-3">Indirim yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h5>Kuponlar (Sepet Bazli)</h5>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Kod</th><th>Tip</th><th>Deger</th><th>Min. Sepet</th><th>Kullanim</th><th>Durum</th><th class="text-end">Islem</th></tr></thead>
+      <tbody>
+        {% for c in coupons %}
+        <tr>
+          <td><code>{{ c.code or '(otomatik)' }}</code></td>
+          <td>{{ {'percent':'Yuzde','fixed':'Sabit','free_shipping':'Ucretsiz Kargo'}[c.discount_type.value] }}</td>
+          <td>{% if c.discount_type.value == 'percent' %}%{{ c.value }}{% elif c.discount_type.value == 'fixed' %}{{ c.value | price }}{% else %}—{% endif %}</td>
+          <td>{{ c.min_cart_total | price if c.min_cart_total else '—' }}</td>
+          <td>{{ c.used_count }}{% if c.usage_limit %}/{{ c.usage_limit }}{% endif %}</td>
+          <td>{% if c.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
+          <td class="text-end">
+            <form action="/admin/indirimler/kupon/{{ c.id }}/durum" method="post" class="d-inline">{{ csrf_input() }}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-toggle-on"></i></button></form>
+            <form action="/admin/indirimler/kupon/{{ c.id }}/sil" method="post" class="d-inline" data-confirm="Silinsin mi?">{{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="text-center text-muted py-3">Kupon yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

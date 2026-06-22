@@ -55,8 +55,12 @@
           </ul>
         </div>
       {% else %}
-        <a href="/giris" class="btn btn-sm btn-outline-primary">Giris</a>
-        <a href="/kayit" class="btn btn-sm btn-primary d-none d-sm-inline-block">Kayit Ol</a>
+        <div class="auth-seg" role="group" aria-label="Hesap">
+          <a href="/kayit" class="auth-seg-btn">Hesap Oluştur</a>
+          <a href="/giris" class="auth-seg-btn is-active">
+            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Giriş Yap
+          </a>
+        </div>
       {% endif %}
     </div>
   </div>

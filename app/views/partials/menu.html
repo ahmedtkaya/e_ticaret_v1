@@ -1,16 +1,21 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
-  <div class="container">
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu">
+<nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Ana menü">
+  <div class="site-nav__inner">
+    <button class="navbar-toggler site-nav__toggler" type="button"
+            data-bs-toggle="collapse" data-bs-target="#mainMenu"
+            aria-controls="mainMenu" aria-expanded="false" aria-label="Menü">
       <span class="navbar-toggler-icon"></span>
     </button>
-    <div class="collapse navbar-collapse" id="mainMenu">
-      <ul class="navbar-nav">
+    <div class="collapse navbar-collapse justify-content-center" id="mainMenu">
+      <ul class="navbar-nav site-nav__list">
         <li class="nav-item"><a class="nav-link" href="/">Ana Sayfa</a></li>
         {% for item in header_menu %}
           {% if item.children %}
             <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">{{ item.label }}</a>
-              <ul class="dropdown-menu">
+              <a class="nav-link dropdown-toggle" href="#" role="button"
+                 data-bs-toggle="dropdown" aria-expanded="false">
+                {{ item.label }}<i class="bi bi-chevron-down site-nav__chevron" aria-hidden="true"></i>
+              </a>
+              <ul class="dropdown-menu site-nav__dropdown">
                 {% if item.url %}
                   <li><a class="dropdown-item" href="{{ item.url }}">{{ item.label }}</a></li>
                   <li><hr class="dropdown-divider"></li>

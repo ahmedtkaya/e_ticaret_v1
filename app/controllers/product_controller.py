@@ -5,6 +5,7 @@ discount_controller.attach_discount_info ile iliştirilir (CLAUDE.md Bolum 6.5).
 """
 from __future__ import annotations
 
+import random
 from decimal import Decimal
 
 from fastapi import UploadFile
@@ -187,6 +188,19 @@ async def _unique_slug(db: AsyncSession, name: str, exclude_id: int | None = Non
         i += 1
 
 
+async def _unique_product_code(db: AsyncSession) -> str:
+    """Rasgele benzersiz urun kodu uretir: P-00000 formati (5 hane).
+
+    sku alaninda DB seviyesinde unique kisit yok (taşınabilirlik icin, CLAUDE.md
+    Bolum 4); slug ile ayni desende (bkz. _unique_slug) carpisma uygulama
+    tarafinda kontrol edilir, carpisirsa yeni kod uretilir.
+    """
+    while True:
+        code = f"P-{random.randint(0, 99999):05d}"
+        if not (await db.execute(select(Product.id).where(Product.sku == code))).first():
+            return code
+
+
 async def create(
     db: AsyncSession,
     data: ProductCreate,
@@ -200,7 +214,8 @@ async def create(
         price=data.price,
         stock=data.stock,
         category_id=data.category_id or None,
-        sku=data.sku,
+        # Urun kodu her zaman otomatik atanir (form'daki sku alani goz ardi edilir).
+        sku=await _unique_product_code(db),
         is_featured=data.is_featured,
     )
     product.badges = await badge_controller.resolve_for_assignment(db, badge_ids or [])

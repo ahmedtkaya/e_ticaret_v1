@@ -31,8 +31,14 @@
             <input name="stock" type="number" min="0" class="form-control" value="{{ product.stock if product else 0 }}">
           </div>
           <div class="col-md-4 mb-3">
-            <label class="form-label">Urun Kodu (SKU)</label>
-            <input name="sku" class="form-control" value="{{ product.sku if product and product.sku else '' }}">
+            <label class="form-label">Urun Kodu</label>
+            {% if product %}
+            <input name="sku" class="form-control" value="{{ product.sku or '' }}" readonly>
+            <div class="form-text">Otomatik atanan benzersiz kod.</div>
+            {% else %}
+            <input class="form-control" value="Kaydedince otomatik atanir" disabled>
+            <div class="form-text">P-00000 formatinda otomatik uretilir.</div>
+            {% endif %}
           </div>
         </div>
       </div></div>

@@ -392,3 +392,120 @@ body { background: var(--pd-page-bg); }
   color: #495057;
   max-width: 70rem;
 }
+
+/* === Header giris/kayit segment buton grubu (CLAUDE.md Bolum 3 - partials/header) === */
+.auth-seg {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid #E5E5E5;
+  border-radius: 12px;
+  background: #FFFFFF;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.auth-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;            /* JSON 16px 32px -> header'a sigmasi icin olceklendi */
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #1A1A1A;
+  background: #FFFFFF;
+  transition: background .15s ease, color .15s ease;
+}
+.auth-seg-btn:hover { background: #F5F5F5; color: #1A1A1A; }
+.auth-seg-btn.is-active {
+  background: linear-gradient(135deg, #1C2B24, #0F1714);
+  color: #FFFFFF;
+}
+.auth-seg-btn.is-active:hover {
+  background: linear-gradient(135deg, #243a30, #14201b);
+  color: #FFFFFF;
+}
+.auth-seg-btn.is-active .bi { font-size: 18px; }
+
+/* Mobilde kompakt varyant (iki buton da gorunur kalir) */
+@media (max-width: 575.98px) {
+  .auth-seg-btn { padding: 9px 14px; font-size: 13px; letter-spacing: .3px; }
+  .auth-seg-btn.is-active .bi { font-size: 16px; }
+}
+
+/* === Ust menu / site navigasyon (JSON spec: minimal yatay menu) === */
+.site-nav {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E5E5E5;
+  padding: 0 40px;
+  z-index: 1020;
+}
+.site-nav__inner {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+}
+.site-nav__list { gap: 36px; align-items: center; }   /* ortada grup: collapse'ta justify-content-center */
+
+.site-nav .nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 2px;
+  color: #1A1A1A;
+  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+}
+.site-nav .nav-link:hover,
+.site-nav .nav-link:focus { color: #1A1A1A; }
+
+.site-nav .dropdown-toggle::after { display: none; }  /* varsayilan caret yerine bi-chevron-down */
+.site-nav__chevron { font-size: 12px; }
+
+/* underline-slide: soldan saga */
+.site-nav .nav-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: #000000;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+.site-nav .nav-link:hover::before,
+.site-nav .nav-link:focus::before { transform: scaleX(1); }
+
+/* dropdown govdesi: minimal beyaz */
+.site-nav__dropdown {
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  padding: 6px;
+}
+.site-nav__dropdown .dropdown-item {
+  border-radius: 6px;
+  font-size: 14px;
+  letter-spacing: .3px;
+}
+
+/* Mobil (<992px, hamburger): yatay/sticky kurallarini gevset */
+@media (max-width: 991.98px) {
+  .site-nav { padding: 0 16px; }
+  .site-nav__inner { min-height: 64px; flex-wrap: wrap; }
+  .site-nav__list { gap: 0; padding: 8px 0; width: 100%; }
+  .site-nav .nav-link { padding: 10px 4px; }
+  .site-nav .nav-link::before { display: none; }   /* slide efekti yalniz desktop */
+}

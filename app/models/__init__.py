@@ -29,6 +29,7 @@ from app.models.slider import Slider
 from app.models.story import Story
 from app.models.page import Page
 from app.models.menu_item import MenuItem
+from app.models.footer_menu_item import FooterMenuItem
 from app.models.contact_message import ContactMessage
 from app.models.audit_log import AuditLog
 
@@ -62,6 +63,7 @@ __all__ = [
     "Story",
     "Page",
     "MenuItem",
+    "FooterMenuItem",
     "ContactMessage",
     "AuditLog",
 ]

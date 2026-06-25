@@ -33,6 +33,7 @@ def _common_context(request: Request) -> dict:
         "header_menu": getattr(request.state, "header_menu", []),
         "site_logos": getattr(request.state, "site_logos", {"header": None, "footer": None}),
         "footer_pages": getattr(request.state, "footer_pages", []),
+        "footer_columns": getattr(request.state, "footer_columns", []),
         "announcement": getattr(request.state, "announcement", None),
         "search_button": getattr(
             request.state, "search_button", {"bg_color": "#0f3d2e", "text_color": "#ffffff"}

@@ -29,13 +29,17 @@ class ContextMiddleware(BaseHTTPMiddleware):
         request.state.header_menu = []
         request.state.site_logos = {"header": None, "footer": None}
         request.state.footer_pages = []
+        request.state.footer_columns = []
         request.state.announcement = None
         request.state.search_button = {"bg_color": "#0f3d2e", "text_color": "#ffffff"}
         path = request.url.path
         if not path.startswith(("/admin", "/api")):
             request.state.header_menu = await self._load_menu()
             request.state.site_logos = await self._load_site_logos()
+            # footer_pages artik footer.html'de kullanilmiyor (legacy; Site Yonetimi >
+            # Footer admin'den yonetilen footer_columns'a tasindi) - ileride kaldirilabilir.
             request.state.footer_pages = await self._load_footer_pages()
+            request.state.footer_columns = await self._load_footer_menu()
             request.state.announcement = await self._load_announcement()
             request.state.search_button = await self._load_search_button()
 
@@ -117,3 +121,12 @@ class ContextMiddleware(BaseHTTPMiddleware):
 
         async with SessionLocal() as session:
             return await page_controller.footer_links(session)
+
+    async def _load_footer_menu(self):
+        # Footer sutunlari admin tarafindan elle kurulur (Site Yonetimi > Footer).
+        # Is mantigi footer_menu_controller'da (CLAUDE.md Bolum 3).
+        from app.controllers import footer_menu_controller
+        from app.core.database import SessionLocal
+
+        async with SessionLocal() as session:
+            return await footer_menu_controller.get_public_footer(session)

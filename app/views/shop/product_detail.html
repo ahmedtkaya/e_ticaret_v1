@@ -21,7 +21,7 @@
       {% if product.category %}
         <li class="breadcrumb-item"><a href="/kategori/{{ product.category.slug }}">{{ product.category.name }}</a></li>
       {% endif %}
-      <li class="breadcrumb-item active">{{ product.name }}</li>
+      <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
     </ol>
   </nav>
 

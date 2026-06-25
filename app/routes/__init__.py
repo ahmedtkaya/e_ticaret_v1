@@ -30,6 +30,7 @@ def register_routes(app: FastAPI) -> None:
         content,
         dashboard,
         discounts,
+        footer,
         header,
         orders,
         products,
@@ -84,6 +85,9 @@ def register_routes(app: FastAPI) -> None:
     )
     app.include_router(
         header.router, prefix="/admin/header", tags=["admin"], dependencies=admin_guard
+    )
+    app.include_router(
+        footer.router, prefix="/admin/footer", tags=["admin"], dependencies=admin_guard
     )
     app.include_router(
         contact.router, prefix="/admin/iletisim", tags=["admin"], dependencies=admin_guard

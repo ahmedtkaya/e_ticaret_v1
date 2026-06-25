@@ -46,9 +46,103 @@
   /* layout */
   --pd-max-width: 1024px;
   --pd-column-gap: 32px;
+
+  /* === Breadcrumb tasarim token'lari (Minimal Light Breadcrumb System spec) === */
+  /* Hiyerarsi renk cesitliligiyle degil, ayni slate-gri ailesinin parlaklik
+     kademeleriyle kurulur. Govde acik gri zemin uzerinde yuzen beyaz yuzey. */
+  --bc-surface: #FFFFFF;          /* bilesen zemini (beyaz yuzey) */
+  --bc-link: #6D727F;             /* etkilesimli ata link (weight 500) */
+  --bc-link-hover: #3F4451;       /* link hover (en koyu ton) */
+  --bc-current: #9CA0A8;          /* bulunulan sayfa (en soluk, weight 400) */
+  --bc-separator: #D2D5DB;        /* "/" ayrac (metinden belirgin daha acik) */
+  --bc-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 body { background: var(--pd-page-bg); }
+
+/* === Breadcrumb (Minimal Light Breadcrumb System spec) ===
+   nav[aria-label=breadcrumb] > ol.breadcrumb > li.breadcrumb-item / .active
+   Govde: 46px yukseklik, 0 24px padding, tek satir, sola hizali beyaz cubuk.
+   Golge / kenarlik / ikon yok; hiyerarsi yalnizca ton (luminance) farkiyla. */
+nav[aria-label="breadcrumb"] {
+  background: var(--bc-surface);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+nav[aria-label="breadcrumb"] .breadcrumb {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 24px;
+  font-family: var(--bc-font);
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Ayrac: Bootstrap divider'ini ezerek soluk "/" karakteri (secilemez) */
+nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item {
+  padding-left: 8px;
+}
+nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before {
+  content: "/";
+  padding-right: 8px;
+  color: var(--bc-separator);
+  user-select: none;
+}
+/* Atalara giden linkler: orta agirlik, soluk slate, hover'da koyulasir */
+nav[aria-label="breadcrumb"] .breadcrumb-item a {
+  color: var(--bc-link);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+nav[aria-label="breadcrumb"] .breadcrumb-item a:hover {
+  color: var(--bc-link-hover);
+  text-decoration: underline;
+}
+/* Bulunulan sayfa: en soluk ton, normal agirlik, etkilesimsiz */
+nav[aria-label="breadcrumb"] .breadcrumb-item.active {
+  color: var(--bc-current);
+  font-weight: 400;
+  cursor: default;
+}
+
+/* === Odeme adimina gec CTA butonu (wide green-gradient checkout CTA spec) ===
+   Tam genislik, 64px, yesil sola->saga gradyan, uppercase + 3px letter-spacing,
+   sagda ince cizgi ok. Hover/active gradyani brightness ile koyulasir. */
+.btn-checkout-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  height: 64px;
+  padding: 20px 32px;
+  border: 0;
+  border-radius: 6px;
+  background: linear-gradient(to right, #8DC63F 0%, #5BB033 50%, #4CA62A 100%);
+  color: #FFFFFF;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.25s ease;
+}
+.btn-checkout-cta:hover { color: #FFFFFF; filter: brightness(0.90); }   /* darken ~10% */
+.btn-checkout-cta:active { filter: brightness(0.85); }                  /* darken ~15% */
+.btn-checkout-cta:focus-visible { outline: 2px solid #4CA62A; outline-offset: 2px; }
+.btn-checkout-cta .cta-arrow {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  stroke: #FFFFFF;
+  stroke-width: 1.5;
+}
 
 /* Urun kartlari */
 .product-card-img { aspect-ratio: 1 / 1; object-fit: cover; }
@@ -454,6 +548,14 @@ body { background: var(--pd-page-bg); }
 }
 .site-nav__list { gap: 36px; align-items: center; }   /* ortada grup: collapse'ta justify-content-center */
 
+/* Yatay kaydirma kapsayici (slider): ic flex satirinda buyuyup kuculebilsin. */
+.site-nav__scroller {
+  position: relative;   /* overlay oklar (.site-nav__arrow) buna gore konumlanir */
+  flex: 1 1 auto;
+  min-width: 0;         /* KRITIK: flex item icerigin altina kuculup tasabilsin */
+}
+.site-nav__viewport { width: 100%; }
+
 .site-nav .nav-link {
   position: relative;
   display: inline-flex;
@@ -490,6 +592,10 @@ body { background: var(--pd-page-bg); }
 
 /* dropdown govdesi: minimal beyaz */
 .site-nav__dropdown {
+  /* z-index emniyet payi: nav (sticky, 1020) ve slider/carousel uzerinde kalsin.
+     menu-scroll.js dropdown'i strategy:'fixed' ile overflow kapsayicisindan kacirir;
+     bu deger fixed katmanda da onu icerigin (slider) ustunde tutar. */
+  z-index: 1031;
   border: 1px solid #E5E5E5;
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
@@ -501,6 +607,60 @@ body { background: var(--pd-page-bg); }
   letter-spacing: .3px;
 }
 
+/* === Masaustu (>=992px): yatay kaydirilabilir menu seridi (slider) === */
+@media (min-width: 992px) {
+  /* Viewport gercek kayan eleman. overflow-y:hidden yazsak da dropdown'lar
+     menu-scroll.js'te popperConfig strategy:'fixed' ile kapsayicidan kacirilir
+     (yoksa overflow-x:auto dikey dropdown'u kirpardi). */
+  .site-nav__viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;              /* Firefox: ince cubuk */
+    scroll-behavior: smooth;            /* native + ok kaydirma yumusak */
+    -webkit-overflow-scrolling: touch;  /* trackpad/dokunma ivmesi */
+  }
+  /* story-highlights ile ayni ince yatay scrollbar dili */
+  .site-nav__viewport::-webkit-scrollbar { height: 6px; }
+  .site-nav__viewport::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 999px; }
+
+  .site-nav__list { flex-wrap: nowrap; }
+  /* Tasma varken sola yasla ki ilk oge (Ana Sayfa) scrollLeft=0'da erisilsin;
+     sigdiginda justify-content-center korunur (bugunku ortali gorunum). */
+  .site-nav__viewport.is-scrollable .navbar-collapse { justify-content: flex-start !important; }
+
+  /* Overlay oklar: seridin kenarlarinda, dikey ortali, kaymaz (.gallery-nav stilini miras alir). */
+  .site-nav__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 36px;
+    height: 36px;
+  }
+  .site-nav__arrow--prev { left: -6px; }
+  .site-nav__arrow--next { right: -6px; }
+  .site-nav__arrow:hover { transform: translateY(-50%) scale(1.06); }
+  .site-nav__arrow[hidden] { display: none; }   /* gorunurlugu JS yonetir */
+
+  /* Kenar gradyan ipucu: seridin devam ettigini gosterir (ilgili ok gorunurken). */
+  .site-nav__scroller::before,
+  .site-nav__scroller::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 48px;
+    pointer-events: none;   /* tiklamalar oka/linke gecsin */
+    z-index: 4;
+    opacity: 0;
+    transition: opacity .15s ease;
+  }
+  .site-nav__scroller::before { left: 0;  background: linear-gradient(90deg, #FFFFFF 30%, rgba(255,255,255,0)); }
+  .site-nav__scroller::after  { right: 0; background: linear-gradient(270deg, #FFFFFF 30%, rgba(255,255,255,0)); }
+  .site-nav__scroller.has-prev::before { opacity: 1; }
+  .site-nav__scroller.has-next::after  { opacity: 1; }
+}
+
 /* Mobil (<992px, hamburger): yatay/sticky kurallarini gevset */
 @media (max-width: 991.98px) {
   .site-nav { padding: 0 16px; }
@@ -508,4 +668,8 @@ body { background: var(--pd-page-bg); }
   .site-nav__list { gap: 0; padding: 8px 0; width: 100%; }
   .site-nav .nav-link { padding: 10px 4px; }
   .site-nav .nav-link::before { display: none; }   /* slide efekti yalniz desktop */
+  /* Slider mobilde devre disi: hamburger altinda tam genislik, kirpma/ok yok. */
+  .site-nav__scroller { flex-basis: 100%; }
+  .site-nav__viewport { overflow: visible; }       /* dikey hamburger listesi kirpilmasin */
+  .site-nav__arrow { display: none !important; }    /* oklar mobilde asla gorunmez */
 }

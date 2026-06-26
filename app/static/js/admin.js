@@ -9,4 +9,15 @@
       ev.preventDefault();
     }
   });
+
+  // Aktif/pasif toggle: degisince icinde bulundugu formu gonder (Bolum 7 CSRF formda).
+  document.addEventListener("change", function (ev) {
+    const input = ev.target.closest("[data-autosubmit]");
+    if (!input || !input.form) return;
+    if (typeof input.form.requestSubmit === "function") {
+      input.form.requestSubmit();
+    } else {
+      input.form.submit();
+    }
+  });
 })();

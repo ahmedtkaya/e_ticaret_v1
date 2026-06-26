@@ -143,8 +143,31 @@ async def list_for_shop(
 
 
 # --- Admin tarafi (yazma) -----------------------------------------------
-async def list_for_admin(db: AsyncSession, page: int = 1, per_page: int = 20) -> dict:
-    total = (await db.execute(select(func.count()).select_from(Product))).scalar_one()
+async def list_for_admin(
+    db: AsyncSession,
+    page: int = 1,
+    per_page: int = 20,
+    *,
+    q: str | None = None,
+    category_id: int | None = None,
+    status: str | None = None,
+) -> dict:
+    """Admin urun listesi + opsiyonel filtre (ad arama / kategori / durum).
+
+    status: "aktif" -> sadece aktif, "pasif" -> sadece pasif, aksi -> hepsi.
+    Ayni where kosullari hem count hem sayfa sorgusuna uygulanir.
+    """
+    conditions = []
+    if q:
+        conditions.append(Product.name.ilike(f"%{q.strip()}%"))
+    if category_id:
+        conditions.append(Product.category_id == category_id)
+    if status == "aktif":
+        conditions.append(Product.is_active.is_(True))
+    elif status == "pasif":
+        conditions.append(Product.is_active.is_(False))
+
+    count_stmt = select(func.count()).select_from(Product)
     stmt = (
         select(Product)
         .options(selectinload(Product.images), selectinload(Product.category))
@@ -152,9 +175,22 @@ async def list_for_admin(db: AsyncSession, page: int = 1, per_page: int = 20) ->
         .offset((page - 1) * per_page)
         .limit(per_page)
     )
+    for cond in conditions:
+        count_stmt = count_stmt.where(cond)
+        stmt = stmt.where(cond)
+
+    total = (await db.execute(count_stmt)).scalar_one()
     items = list((await db.execute(stmt)).scalars().all())
     pages = max(1, (total + per_page - 1) // per_page)
     return {"items": items, "total": total, "page": page, "pages": pages}
+
+
+async def toggle_active(db: AsyncSession, product_id: int) -> bool:
+    """Urunun aktif/pasif durumunu cift yonlu degistirir; yeni durumu doner."""
+    product = await get_for_admin(db, product_id)
+    product.is_active = not product.is_active
+    await db.commit()
+    return product.is_active
 
 
 async def get_for_admin(db: AsyncSession, product_id: int) -> Product:

@@ -11,43 +11,76 @@
   'delivered':'success','cancelled':'danger','refunded':'warning'
 } %}
 
-<div class="mb-3 d-flex flex-wrap gap-2">
-  <a href="/admin/siparisler" class="btn btn-sm {{ 'btn-primary' if not current_status else 'btn-outline-secondary' }}">Tumu</a>
-  {% for s in statuses %}
-    <a href="/admin/siparisler?status={{ s.value }}"
-       class="btn btn-sm {{ 'btn-primary' if current_status == s.value else 'btn-outline-secondary' }}">
-      {{ status_map[s.value] }}
-    </a>
-  {% endfor %}
-</div>
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <h1 class="adash-title">Siparişler</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Siparişler</span>
+      </nav>
+    </div>
+  </div>
 
-<div class="card border-0 shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light"><tr><th>Siparis No</th><th>Musteri</th><th>Tarih</th><th>Tutar</th><th>Durum</th><th class="text-end"></th></tr></thead>
+  <form method="get" action="/admin/siparisler" class="lg-card lg-filterbar">
+    <div class="lg-field lg-field--sel">
+      <label class="lg-label" for="f-status">Durum</label>
+      <select id="f-status" name="status" class="lg-select" data-autosubmit>
+        <option value="">Tüm Durumlar</option>
+        {% for s in statuses %}
+          <option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ status_map[s.value] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="lg-actions">
+      <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-funnel"></i> Filtrele</button>
+      <a href="/admin/siparisler" class="lg-btn lg-btn--ghost"><i class="bi bi-arrow-clockwise"></i> Temizle</a>
+    </div>
+  </form>
+
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Sipariş No</th>
+          <th>Müşteri</th>
+          <th>Tarih</th>
+          <th>Tutar</th>
+          <th>Durum</th>
+          <th>İşlemler</th>
+        </tr>
+      </thead>
       <tbody>
         {% for o in result["items"] %}
         <tr>
           <td><strong>{{ o.order_number }}</strong></td>
           <td>{{ o.user.email if o.user else '—' }}</td>
-          <td class="small">{{ o.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
-          <td>{{ o.total | price }}</td>
-          <td><span class="badge bg-{{ status_color[o.status.value] }}">{{ status_map[o.status.value] }}</span></td>
-          <td class="text-end"><a href="/admin/siparisler/{{ o.id }}" class="btn btn-sm btn-outline-primary">Detay</a></td>
+          <td class="lg-dt">{{ o.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+          <td class="adash-price">{{ o.total | price }}</td>
+          <td><span class="lg-badge lg-sem--{{ status_color[o.status.value] }}">{{ status_map[o.status.value] }}</span></td>
+          <td>
+            <div class="adash-actions">
+              <a href="/admin/siparisler/{{ o.id }}" class="adash-act adash-act--edit"><i class="bi bi-eye"></i> Detay</a>
+            </div>
+          </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-4">Siparis yok.</td></tr>
+        <tr><td colspan="6"><div class="lg-empty"><i class="bi bi-receipt"></i> Sipariş yok.</div></td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-</div>
 
-{% if result.pages > 1 %}
-<nav class="mt-3"><ul class="pagination">
-  {% for pno in range(1, result.pages + 1) %}
-    <li class="page-item {% if pno == result.page %}active{% endif %}"><a class="page-link" href="?{% if current_status %}status={{ current_status }}&{% endif %}page={{ pno }}">{{ pno }}</a></li>
-  {% endfor %}
-</ul></nav>
-{% endif %}
+  <div class="lg-pager">
+    <span class="lg-pager-total">Toplam {{ result.total }} sipariş</span>
+    {% if result.pages > 1 %}
+    <div class="lg-pages">
+      {% for pno in range(1, result.pages + 1) %}
+        <a class="lg-page {% if pno == result.page %}active{% endif %}"
+           href="?{% if current_status %}status={{ current_status }}&{% endif %}page={{ pno }}">{{ pno }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

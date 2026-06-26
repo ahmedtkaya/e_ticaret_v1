@@ -25,9 +25,31 @@ router = APIRouter()
 
 
 @router.get("")
-async def list_products(request: Request, page: int = 1, db: AsyncSession = Depends(get_db)):
-    result = await product_controller.list_for_admin(db, page=page)
-    return templates.TemplateResponse(request, "admin/products/list.html", {"result": result})
+async def list_products(
+    request: Request,
+    page: int = 1,
+    q: str = "",
+    kategori: str = "",
+    durum: str = "",
+    db: AsyncSession = Depends(get_db),
+):
+    result = await product_controller.list_for_admin(
+        db,
+        page=page,
+        q=q or None,
+        category_id=int(kategori) if kategori else None,
+        status=durum or None,
+    )
+    categories = await category_controller.list_all(db)
+    return templates.TemplateResponse(
+        request,
+        "admin/products/list.html",
+        {
+            "result": result,
+            "categories": categories,
+            "f": {"q": q, "kategori": kategori, "durum": durum},
+        },
+    )
 
 
 @router.get("/yeni")
@@ -149,6 +171,20 @@ async def soft_delete(
     await product_controller.soft_delete(db, product_id)
     await audit_controller.log(db, admin, "product.soft_delete", "product", product_id)
     return RedirectResponse("/admin/urunler?ok=Urun pasiflestirildi", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/{product_id}/durum")
+async def toggle_status(
+    product_id: int,
+    _: None = Depends(verify_csrf),
+    admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    new_state = await product_controller.toggle_active(db, product_id)
+    await audit_controller.log(
+        db, admin, "product.toggle_active", "product", product_id, {"is_active": new_state}
+    )
+    return RedirectResponse("/admin/urunler?ok=Durum guncellendi", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/{product_id}/kalici-sil")

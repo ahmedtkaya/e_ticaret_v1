@@ -1,0 +1,192 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Denetim Kayitlari{% endblock %}
+{% block heading %}Denetim Kayitlari{% endblock %}
+
+{# IP adresini maskele (son iki oktet) — tasarım kuralı (Bölüm 7 güvenlik) #}
+{% macro mask_ip(ip) -%}
+  {%- if not ip -%}—
+  {%- elif ip.count('.') == 3 -%}{% set p = ip.split('.') %}{{ p[0] }}.{{ p[1] }}.***.**
+  {%- else -%}{{ ip }}
+  {%- endif -%}
+{%- endmacro %}
+
+{# Kategori color anahtarını semantik CSS sınıfına eşle #}
+{% set sem = {'primary':'lg-sem--primary','success':'lg-sem--success','warning':'lg-sem--warning','danger':'lg-sem--danger','secondary':'lg-sem--secondary'} %}
+
+{% block content %}
+
+{# Aktif filtreleri koruyan query string (kategori/page haric — onlar link basina set edilir) #}
+{% set base_qs %}
+  {%- if filters.kaynak %}&kaynak={{ filters.kaynak }}{% endif -%}
+  {%- if filters.q %}&q={{ filters.q }}{% endif -%}
+  {%- if filters.baslangic %}&baslangic={{ filters.baslangic }}{% endif -%}
+  {%- if filters.bitis %}&bitis={{ filters.bitis }}{% endif -%}
+{% endset %}
+
+<div class="logs-dashboard">
+
+  {# --- Başlık --- #}
+  <div class="lg-header">
+    <h1 class="lg-title">Denetim Kayıtları</h1>
+    <p class="lg-subtitle">Sistem denetim kayıtlarını görüntüleyin ve filtreleyin.</p>
+  </div>
+
+  {# --- Filtre çubuğu --- #}
+  <form method="get" class="lg-card lg-filterbar">
+    <div class="lg-field lg-field--wide">
+      <label class="lg-label">Tarih Aralığı</label>
+      <div class="lg-daterange">
+        <input type="date" name="baslangic" value="{{ filters.baslangic or '' }}" class="lg-input">
+        <span class="lg-arrow"><i class="bi bi-arrow-right"></i></span>
+        <input type="date" name="bitis" value="{{ filters.bitis or '' }}" class="lg-input">
+      </div>
+    </div>
+    <div class="lg-field lg-field--sel">
+      <label class="lg-label">İşlem Türü</label>
+      <select name="kategori" class="lg-select">
+        <option value="">Tümü</option>
+        {% for key, cfg in categories.items() %}
+          <option value="{{ key }}" {% if filters.kategori == key %}selected{% endif %}>{{ cfg.label }}</option>
+        {% endfor %}
+        <option value="other" {% if filters.kategori == 'other' %}selected{% endif %}>Diğer</option>
+      </select>
+    </div>
+    <div class="lg-field lg-field--sel">
+      <label class="lg-label">Kaynak</label>
+      <select name="kaynak" class="lg-select">
+        <option value="">Tümü</option>
+        {% for k in result.kaynaklar %}
+          <option value="{{ k }}" {% if filters.kaynak == k %}selected{% endif %}>{{ k }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="lg-field lg-field--search">
+      <label class="lg-label">Arama</label>
+      <input type="search" name="q" value="{{ filters.q or '' }}" class="lg-input" placeholder="İşlem, varlık, IP...">
+    </div>
+    <div class="lg-actions">
+      <a href="/admin/denetim-kayitlari" class="lg-btn lg-btn--ghost"><i class="bi bi-funnel"></i> Temizle</a>
+      <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-arrow-clockwise"></i> Filtrele</button>
+    </div>
+  </form>
+
+  {# --- İstatistik kartları --- #}
+  {# Not: dict erisiminde koseli parantez sart — stats.update Jinja'da dict.update metoduna cozumlenir #}
+  {% set cards = [
+    ('', 'Tümü', result.stats['tum'], 'primary', 'clipboard-data', true),
+    ('create', categories['create'].label, result.stats['create'], categories['create'].color, categories['create'].icon, false),
+    ('update', categories['update'].label, result.stats['update'], categories['update'].color, categories['update'].icon, false),
+    ('delete', categories['delete'].label, result.stats['delete'], categories['delete'].color, categories['delete'].icon, false),
+    ('other', 'Diğer', result.stats['other'], 'secondary', 'three-dots', false),
+  ] %}
+  <div class="lg-stats">
+    {% for key, label, count, color, icon, is_all in cards %}
+    <a href="?{% if key %}kategori={{ key }}{% endif %}{{ base_qs }}"
+       class="lg-stat {{ sem[color] }} {% if is_all %}lg-stat--all{% endif %} {% if (filters.kategori or '') == key %}active{% endif %}">
+      <div>
+        <div class="lg-stat-label">{{ label }}</div>
+        <div class="lg-stat-value">{{ '{:,}'.format(count).replace(',', '.') }}</div>
+      </div>
+      <span class="lg-stat-icon"><i class="bi bi-{{ icon }}"></i></span>
+    </a>
+    {% endfor %}
+  </div>
+
+  {# --- Tablo --- #}
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Tarih &amp; Saat</th>
+          <th>İşlem Türü</th>
+          <th>Kaynak</th>
+          <th>Mesaj</th>
+          <th>Kullanıcı</th>
+          <th>IP Adresi</th>
+          <th style="text-align:center;width:6%">İşlemler</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in result["items"] %}
+        {% set catkey = categorize(log.action) %}
+        {% set cat = all_categories[catkey] %}
+        <tr>
+          <td class="lg-dt">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+          <td><span class="lg-badge {{ sem[cat.color] }}"><i class="bi bi-{{ cat.icon }}"></i> {{ cat.label }}</span></td>
+          <td>
+            {% if log.entity_type %}<span class="lg-source">{{ log.entity_type }}</span>{% if log.entity_id %} <span class="lg-source-id">#{{ log.entity_id }}</span>{% endif %}
+            {% else %}<span class="lg-muted">—</span>{% endif %}
+          </td>
+          <td class="lg-msg"><code>{{ log.action }}</code></td>
+          <td>
+            {% if log.user_id %}{{ result.users.get(log.user_id, '#' ~ log.user_id) }}
+            {% else %}<span class="lg-muted">Sistem</span>{% endif %}
+          </td>
+          <td class="lg-ip">{{ mask_ip(log.ip_address) }}</td>
+          <td style="text-align:center">
+            <button type="button" class="lg-eye" data-bs-toggle="modal" data-bs-target="#logModal{{ log.id }}" title="Detayı görüntüle">
+              <i class="bi bi-eye"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7"><div class="lg-empty"><i class="bi bi-inbox"></i> Denetim kaydı bulunamadı.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# --- Alt bar: toplam + sayfalama --- #}
+  <div class="lg-pager">
+    <span class="lg-pager-total">Toplam <strong>{{ '{:,}'.format(result.total).replace(',', '.') }}</strong> kayıt</span>
+    {% if result.pages > 1 %}
+    {% set kat_qs %}{% if filters.kategori %}&kategori={{ filters.kategori }}{% endif %}{% endset %}
+    <nav class="lg-pages">
+      <a class="lg-page {% if result.page <= 1 %}disabled{% endif %}" href="?page={{ result.page - 1 }}{{ kat_qs }}{{ base_qs }}"><i class="bi bi-chevron-left"></i></a>
+      {% for pno in range(1, result.pages + 1) %}
+        {% if pno == 1 or pno == result.pages or (pno >= result.page - 2 and pno <= result.page + 2) %}
+          <a class="lg-page {% if pno == result.page %}active{% endif %}" href="?page={{ pno }}{{ kat_qs }}{{ base_qs }}">{{ pno }}</a>
+        {% elif pno == result.page - 3 or pno == result.page + 3 %}
+          <span class="lg-page-gap">…</span>
+        {% endif %}
+      {% endfor %}
+      <a class="lg-page {% if result.page >= result.pages %}disabled{% endif %}" href="?page={{ result.page + 1 }}{{ kat_qs }}{{ base_qs }}"><i class="bi bi-chevron-right"></i></a>
+    </nav>
+    {% endif %}
+  </div>
+
+</div>
+
+{# --- Detay modallari (her satir icin) --- #}
+{% for log in result["items"] %}
+{% set catkey = categorize(log.action) %}
+{% set cat = all_categories[catkey] %}
+<div class="modal fade" id="logModal{{ log.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-clock-history"></i> Denetim Kaydı #{{ log.id }}</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body">
+        <dl class="row mb-0 small">
+          <dt class="col-4 text-muted">Tarih</dt><dd class="col-8">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</dd>
+          <dt class="col-4 text-muted">İşlem</dt>
+          <dd class="col-8"><span class="badge bg-{{ cat.color }}{% if cat.color == 'warning' %} text-dark{% endif %} me-1">{{ cat.label }}</span><code>{{ log.action }}</code></dd>
+          <dt class="col-4 text-muted">Kullanıcı</dt>
+          <dd class="col-8">{% if log.user_id %}{{ result.users.get(log.user_id, '#' ~ log.user_id) }}{% else %}<span class="text-muted">Sistem</span>{% endif %}</dd>
+          <dt class="col-4 text-muted">Varlık</dt>
+          <dd class="col-8">{% if log.entity_type %}{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}{% else %}—{% endif %}</dd>
+          <dt class="col-4 text-muted">IP Adresi</dt><dd class="col-8">{{ log.ip_address or '—' }}</dd>
+          <dt class="col-12 text-muted mb-1">Detay</dt>
+          <dd class="col-12 mb-0">
+            {% if log.detail %}<pre class="small bg-light p-2 rounded mb-0" style="max-height:240px;overflow:auto">{{ log.detail | tojson(indent=2) }}</pre>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

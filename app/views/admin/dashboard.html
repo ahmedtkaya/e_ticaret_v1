@@ -43,7 +43,7 @@
   </div>
 
   <div class="col-lg-5">
-    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+    <div class="card border-0 shadow-sm"><div class="card-body">
       <h6 class="mb-3"><i class="bi bi-exclamation-triangle text-warning"></i> Dusuk Stok</h6>
       {% for p in stats.low_stock %}
         <div class="d-flex justify-content-between small border-bottom py-1">
@@ -51,16 +51,6 @@
           <span class="badge bg-{{ 'danger' if p.stock == 0 else 'warning text-dark' }}">{{ p.stock }}</span>
         </div>
       {% else %}<p class="text-muted small mb-0">Kritik stok yok.</p>{% endfor %}
-    </div></div>
-
-    <div class="card border-0 shadow-sm"><div class="card-body">
-      <h6 class="mb-3"><i class="bi bi-clock-history"></i> Son Islemler (Audit)</h6>
-      {% for log in logs %}
-        <div class="small border-bottom py-1">
-          <code>{{ log.action }}</code>
-          <span class="text-muted">{{ log.created_at.strftime('%d.%m %H:%M') }}</span>
-        </div>
-      {% else %}<p class="text-muted small mb-0">Kayit yok.</p>{% endfor %}
     </div></div>
   </div>
 </div>

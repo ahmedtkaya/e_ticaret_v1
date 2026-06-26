@@ -531,6 +531,10 @@ nav[aria-label="breadcrumb"] .breadcrumb-item.active {
   .auth-seg-btn.is-active .bi { font-size: 16px; }
 }
 
+/* Header kullanici dropdown'i: sticky nav (.site-nav, z-index 1020) acilan menunun
+   uzerinde kalmasin diye nav'in ustune cikar. */
+header .dropdown-menu { z-index: 1030; }
+
 /* === Ust menu / site navigasyon (JSON spec: minimal yatay menu) === */
 .site-nav {
   background: #FFFFFF;

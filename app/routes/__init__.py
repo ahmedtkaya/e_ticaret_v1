@@ -24,6 +24,7 @@ def register_routes(app: FastAPI) -> None:
 
     # --- Admin (tamami require_admin ile korunur) ---
     from app.routes.admin import (
+        audit_logs,
         badges,
         categories,
         contact,
@@ -94,4 +95,10 @@ def register_routes(app: FastAPI) -> None:
     )
     app.include_router(
         settings.router, prefix="/admin/ayarlar", tags=["admin"], dependencies=admin_guard
+    )
+    app.include_router(
+        audit_logs.router,
+        prefix="/admin/denetim-kayitlari",
+        tags=["admin"],
+        dependencies=admin_guard,
     )

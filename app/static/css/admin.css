@@ -468,6 +468,11 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 }
 .adash .adash-preview-stage .badge { font-size: 15px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; }
 
+/* Gelen mesaj kartlari */
+.adash .adash-msg { transition: box-shadow .15s ease; }
+.adash .adash-msg:hover { box-shadow: var(--lg-shadow-hover); }
+.adash .adash-msg--unread { border-left: 3px solid var(--lg-accent); background: #FAFBFF; }
+
 /* Görsel yükleme alanı (sürükle-bırak) */
 .adash .adash-drop {
   position: relative; text-align: center;
@@ -494,6 +499,9 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 /* Yüklü görsel önizleme satırı */
 .adash .adash-img-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; background: var(--lg-hover); border: 1px solid var(--lg-border-subtle); border-radius: var(--lg-radius-md); }
 .adash .adash-img-row img { height: 48px; width: auto; max-width: 120px; object-fit: contain; background: #fff; border: 1px solid var(--lg-border); border-radius: var(--lg-radius-sm); padding: 2px; }
+
+/* Iletisim: gelen kutusu kolonu daha dar */
+.adash .adash-grid--contact { grid-template-columns: 8fr 2fr; }
 
 @media (max-width: 1100px) {
   .adash .adash-stats { grid-template-columns: repeat(2, 1fr); }

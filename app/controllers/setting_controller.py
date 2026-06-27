@@ -54,6 +54,30 @@ SEARCH_BUTTON_DEFAULTS = {
     "bg_color": "#0f3d2e",
     "text_color": "#ffffff",
 }
+
+# Storefront footer renkleri (non-secret). 8 renk; degerler footer'da style/CSS
+# degiskenlerine enjekte edildigi icin (Bolum 7) hep _normalize_color'dan gecer.
+# social_bg_color simdilik rezerve (footer'da henuz sosyal ikon yok).
+FOOTER_COLOR_KEYS = {
+    "bg_color": "footer_bg_color",
+    "bottom_bg_color": "footer_bottom_bg_color",
+    "heading_color": "footer_heading_color",
+    "link_color": "footer_link_color",
+    "link_hover_color": "footer_link_hover_color",
+    "muted_color": "footer_muted_color",
+    "border_color": "footer_border_color",
+    "social_bg_color": "footer_social_bg_color",
+}
+FOOTER_COLOR_DEFAULTS = {
+    "bg_color": "#0b1220",
+    "bottom_bg_color": "#060b16",
+    "heading_color": "#e5e7eb",
+    "link_color": "#94a3b8",
+    "link_hover_color": "#ffffff",
+    "muted_color": "#64748b",
+    "border_color": "#1e293b",
+    "social_bg_color": "#0f1a2e",
+}
 _HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 
@@ -262,4 +286,42 @@ async def set_search_button(
         "search_button_text_color": _normalize_color(text_color, SEARCH_BUTTON_DEFAULTS["text_color"]),
     }
     for key, value in values.items():
+        await set_value(db, key, value, is_secret=False, user=user)
+
+
+# --- Storefront footer renkleri -----------------------------------------
+async def get_footer_colors(db: AsyncSession) -> dict:
+    """Footer renkleri: 8 alanli sozluk (bkz. FOOTER_COLOR_KEYS).
+
+    Tek sorguda tum anahtarlari ceker; eksik/bozuk deger varsayilana duser.
+    Renkler footer'da style/CSS degiskenlerine enjekte edildigi icin (Bolum 7)
+    _normalize_color ile hex'e zorlanir. Middleware -> context ile footer'a gider.
+    """
+    out = dict(FOOTER_COLOR_DEFAULTS)
+    rows = (
+        await db.execute(select(Setting).where(Setting.key.in_(FOOTER_COLOR_KEYS.values())))
+    ).scalars().all()
+    by_key = {row.key: row for row in rows}
+    for field, key in FOOTER_COLOR_KEYS.items():
+        row = by_key.get(key)
+        if not row or not row.value_encrypted:
+            continue
+        try:
+            value = crypto.decrypt(row.value_encrypted)
+        except ValueError:
+            continue
+        out[field] = _normalize_color(value, FOOTER_COLOR_DEFAULTS[field])
+    return out
+
+
+async def set_footer_colors(
+    db: AsyncSession, *, user: User | None = None, **colors: str
+) -> None:
+    """Footer renklerini kaydeder (non-secret). Tum renkler hex'e zorlanir.
+
+    `colors` FOOTER_COLOR_KEYS alan adlariyla gelir; bilinmeyen anahtar yok sayilir,
+    eksik alan varsayilana duser.
+    """
+    for field, key in FOOTER_COLOR_KEYS.items():
+        value = _normalize_color(colors.get(field), FOOTER_COLOR_DEFAULTS[field])
         await set_value(db, key, value, is_secret=False, user=user)

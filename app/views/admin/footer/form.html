@@ -1,72 +1,101 @@
 {% extends "layouts/admin_base.html" %}
-{% block title %}{{ 'Footer Ogesi Duzenle' if item else 'Yeni Footer Ogesi' }}{% endblock %}
-{% block heading %}{{ 'Footer Ogesi Duzenle' if item else 'Yeni Footer Ogesi' }}{% endblock %}
+{% block title %}{{ 'Footer Öğesi Düzenle' if item else 'Yeni Footer Öğesi' }}{% endblock %}
+{% block heading %}{{ 'Footer Öğesi Düzenle' if item else 'Yeni Footer Öğesi' }}{% endblock %}
 {% block content %}
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<div class="col-md-6">
-<form method="post" action="{{ '/admin/footer/' ~ item.id ~ '/duzenle' if item else '/admin/footer/yeni' }}">
-  {{ csrf_input() }}
-  <div class="card border-0 shadow-sm"><div class="card-body">
-    <div class="mb-3">
-      <label class="form-label">Etiket *</label>
-      <input name="label" class="form-control" required value="{{ item.label if item else '' }}">
-      <div class="form-text">Footer'da gorunecek metin (sutun basligi veya link yazisi).</div>
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <a href="/admin/footer" class="adash-back mb-2"><i class="bi bi-arrow-left"></i> Footer Menüsü</a>
+      <h1 class="adash-title">{{ 'Footer Öğesi Düzenle' if item else 'Yeni Footer Öğesi' }}</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <a href="/admin/footer" style="color:inherit;text-decoration:none;">Footer Menüsü</a><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">{{ 'Düzenle' if item else 'Yeni' }}</span>
+      </nav>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Tip *</label>
-      <select name="link_type" id="link_type" class="form-select">
-        <option value="heading" {% if (item and item.link_type == 'heading') or (not item and preset == 'heading') %}selected{% endif %}>Sutun Basligi</option>
-        <option value="category" {% if (item and item.link_type == 'category') or (not item and preset == 'category') %}selected{% endif %}>Link — Kategori</option>
-        <option value="page" {% if (item and item.link_type == 'page') or (not item and preset == 'page') %}selected{% endif %}>Link — Statik Sayfa</option>
-      </select>
-      <div class="form-text">"Sutun Basligi" footer'da bir sutun olusturur; linkler bir sutuna baglanir.</div>
+  </div>
+
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+  <form method="post" action="{{ '/admin/footer/' ~ item.id ~ '/duzenle' if item else '/admin/footer/yeni' }}">
+    {{ csrf_input() }}
+    <div class="adash-panel" style="max-width:640px;">
+      <h2 class="adash-panel-title"><i class="bi bi-layout-text-window-reverse"></i> Footer Öğesi Bilgileri</h2>
+      <div class="adash-form">
+        <div class="lg-field">
+          <label class="lg-label" for="ft-label">Etiket *</label>
+          <input id="ft-label" name="label" class="lg-input" required value="{{ item.label if item else '' }}"
+                 placeholder="Sütun başlığı veya link yazısı">
+          <span class="lg-help">Footer'da görünecek metin (sütun başlığı veya link yazısı).</span>
+        </div>
+
+        <div class="lg-field">
+          <label class="lg-label" for="link_type">Tip *</label>
+          <select name="link_type" id="link_type" class="lg-select">
+            <option value="heading" {% if (item and item.link_type == 'heading') or (not item and preset == 'heading') %}selected{% endif %}>Sütun Başlığı</option>
+            <option value="category" {% if (item and item.link_type == 'category') or (not item and preset == 'category') %}selected{% endif %}>Link — Kategori</option>
+            <option value="page" {% if (item and item.link_type == 'page') or (not item and preset == 'page') %}selected{% endif %}>Link — Statik Sayfa</option>
+          </select>
+          <span class="lg-help">"Sütun Başlığı" footer'da bir sütun oluşturur; linkler bir sütuna bağlanır.</span>
+        </div>
+
+        <div class="lg-field" data-link="category">
+          <label class="lg-label" for="ft-cat">Kategori</label>
+          <select id="ft-cat" name="category_id" class="lg-select">
+            <option value="">— Seçin —</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}" {% if item and item.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="lg-field" data-link="page">
+          <label class="lg-label" for="ft-page">Statik Sayfa</label>
+          <select id="ft-page" name="page_id" class="lg-select">
+            <option value="">— Seçin —</option>
+            {% for p in pages %}
+              <option value="{{ p.id }}" {% if item and item.page_id == p.id %}selected{% endif %}>{{ p.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="lg-field" id="parent_wrap">
+          <label class="lg-label" for="ft-parent">Sütun (Başlık)</label>
+          <select id="ft-parent" name="parent_id" class="lg-select">
+            <option value="">— Seçin —</option>
+            {% for p in parents %}
+              <option value="{{ p.id }}" {% if (item and item.parent_id == p.id) or (not item and parent_preset == p.id) %}selected{% endif %}>{{ p.label }}</option>
+            {% endfor %}
+          </select>
+          <span class="lg-help">Bu linkin ekleneceği sütunu (başlığı) seçin.</span>
+          {% if not parents %}
+          <div class="alert alert-warning small mt-2 mb-0">Henüz sütun yok. Önce bir <a href="/admin/footer/yeni?tip=baslik">sütun (başlık)</a> ekleyin.</div>
+          {% endif %}
+        </div>
+
+        <div class="lg-field">
+          <label class="lg-label" for="ft-sort">Sıralama</label>
+          <input id="ft-sort" name="sort_order" type="number" class="lg-input" value="{{ item.sort_order if item else 0 }}">
+        </div>
+
+        {% if item %}
+        <hr class="adash-divider">
+        <label class="adash-toggle">
+          <span class="adash-switch">
+            <input type="checkbox" name="is_active" value="true" id="active" {% if item.is_active %}checked{% endif %}>
+            <span class="adash-switch-track"></span>
+          </span>
+          <span class="adash-toggle-label">Aktif (footer'da gösterilir)</span>
+        </label>
+        {% endif %}
+      </div>
+
+      <div class="adash-form-actions" style="margin-top:18px;">
+        <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-save"></i> Kaydet</button>
+        <a href="/admin/footer" class="lg-btn lg-btn--ghost">İptal</a>
+      </div>
     </div>
-    <div class="mb-3" data-link="category">
-      <label class="form-label">Kategori</label>
-      <select name="category_id" class="form-select">
-        <option value="">— Secin —</option>
-        {% for c in categories %}
-          <option value="{{ c.id }}" {% if item and item.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="mb-3" data-link="page">
-      <label class="form-label">Statik Sayfa</label>
-      <select name="page_id" class="form-select">
-        <option value="">— Secin —</option>
-        {% for p in pages %}
-          <option value="{{ p.id }}" {% if item and item.page_id == p.id %}selected{% endif %}>{{ p.title }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="mb-3" id="parent_wrap">
-      <label class="form-label">Sutun (Baslik)</label>
-      <select name="parent_id" class="form-select">
-        <option value="">— Secin —</option>
-        {% for p in parents %}
-          <option value="{{ p.id }}" {% if (item and item.parent_id == p.id) or (not item and parent_preset == p.id) %}selected{% endif %}>{{ p.label }}</option>
-        {% endfor %}
-      </select>
-      <div class="form-text">Bu linkin eklenecegi sutunu (basligi) secin.</div>
-      {% if not parents %}
-      <div class="alert alert-warning small mt-2 mb-0">Henuz sutun yok. Once bir <a href="/admin/footer/yeni?tip=baslik">sutun (baslik)</a> ekleyin.</div>
-      {% endif %}
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Siralama</label>
-      <input name="sort_order" type="number" class="form-control" value="{{ item.sort_order if item else 0 }}">
-    </div>
-    {% if item %}
-    <div class="form-check mb-3">
-      <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active"
-             {% if item.is_active %}checked{% endif %}>
-      <label class="form-check-label" for="active">Aktif</label>
-    </div>
-    {% endif %}
-    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
-    <a href="/admin/footer" class="btn btn-outline-secondary">Iptal</a>
-  </div></div>
-</form>
+  </form>
 </div>
 {% endblock %}
 {% block extra_js %}

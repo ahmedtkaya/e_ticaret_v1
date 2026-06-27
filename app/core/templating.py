@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.requests import Request
 
+from app.controllers.setting_controller import FOOTER_COLOR_DEFAULTS
 from app.core.config import settings
 
 VIEWS_DIR = Path(__file__).resolve().parent.parent / "views"
@@ -38,6 +39,7 @@ def _common_context(request: Request) -> dict:
         "search_button": getattr(
             request.state, "search_button", {"bg_color": "#0f3d2e", "text_color": "#ffffff"}
         ),
+        "footer_colors": getattr(request.state, "footer_colors", FOOTER_COLOR_DEFAULTS),
         "settings": settings,
         "now": datetime.now,
     }

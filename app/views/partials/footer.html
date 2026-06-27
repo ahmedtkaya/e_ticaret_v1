@@ -1,5 +1,20 @@
-<footer class="bg-dark text-light mt-5 py-4">
-  <div class="container">
+<style>
+  /* Renkler admin > Footer Renkleri'nden gelir; sunucuda _normalize_color ile
+     hex'e zorlanir (Bolum 7), bu yuzden style'a enjekte guvenli. :hover icin
+     inline stil yetmedigi icin scoped <style> + CSS degiskeni kullanilir. */
+  .site-footer { background: {{ footer_colors.bg_color }};
+    --f-heading: {{ footer_colors.heading_color }}; --f-link: {{ footer_colors.link_color }};
+    --f-link-hover: {{ footer_colors.link_hover_color }}; --f-muted: {{ footer_colors.muted_color }};
+    --f-border: {{ footer_colors.border_color }}; --f-bottom: {{ footer_colors.bottom_bg_color }}; }
+  .site-footer h6 { color: var(--f-heading); }
+  .site-footer a { color: var(--f-link); text-decoration: none; }
+  .site-footer a:hover { color: var(--f-link-hover); }
+  .site-footer .footer-muted { color: var(--f-muted) !important; }
+  .site-footer hr { border-color: var(--f-border) !important; }
+  .site-footer-bottom { background: var(--f-bottom); }
+</style>
+<footer class="site-footer text-light mt-5">
+  <div class="container py-4">
     <div class="row gy-3">
       <div class="col-md-4">
         {% set footer_logo = (site_logos.footer or site_logos.header) if site_logos else None %}
@@ -8,24 +23,28 @@
         {% else %}
           <h5><i class="bi bi-bag-heart-fill text-primary"></i> Magaza</h5>
         {% endif %}
-        <p class="text-muted small mb-0">Modern e-ticaret deneyimi. Guvenli odeme iyzico ile.</p>
+        <p class="footer-muted small mb-0">Modern e-ticaret deneyimi. Guvenli odeme iyzico ile.</p>
       </div>
       {% for col in footer_columns %}
       <div class="col-md-4 col-6">
         <h6>{{ col.heading }}</h6>
         <ul class="list-unstyled small">
           {% for link in col.links %}
-          <li><a href="{{ link.url }}" class="text-light text-decoration-none">{{ link.label }}</a></li>
+          <li><a href="{{ link.url }}">{{ link.label }}</a></li>
           {% endfor %}
         </ul>
       </div>
       {% endfor %}
       <div class="col-md-4 col-6">
         <h6>Guvenli Odeme</h6>
-        <p class="small text-muted mb-0 "><i class="bi bi-shield-lock"></i> 256-bit SSL ile korunur.</p>
+        <p class="small footer-muted mb-0"><i class="bi bi-shield-lock"></i> 256-bit SSL ile korunur.</p>
       </div>
     </div>
-    <hr class="border-secondary">
-    <p class="text-center small text-muted mb-0">&copy; {{ now().year }} Made By ATK</p>
+    <hr>
+  </div>
+  <div class="site-footer-bottom">
+    <div class="container">
+      <p class="text-center small footer-muted mb-0 py-2">&copy; {{ now().year }} Made By ATK</p>
+    </div>
   </div>
 </footer>

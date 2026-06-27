@@ -32,6 +32,8 @@ class ContextMiddleware(BaseHTTPMiddleware):
         request.state.footer_columns = []
         request.state.announcement = None
         request.state.search_button = {"bg_color": "#0f3d2e", "text_color": "#ffffff"}
+        from app.controllers.setting_controller import FOOTER_COLOR_DEFAULTS
+        request.state.footer_colors = dict(FOOTER_COLOR_DEFAULTS)
         path = request.url.path
         if not path.startswith(("/admin", "/api")):
             request.state.header_menu = await self._load_menu()
@@ -42,6 +44,7 @@ class ContextMiddleware(BaseHTTPMiddleware):
             request.state.footer_columns = await self._load_footer_menu()
             request.state.announcement = await self._load_announcement()
             request.state.search_button = await self._load_search_button()
+            request.state.footer_colors = await self._load_footer_colors()
 
         # CSRF token: cookie varsa kullan, yoksa uret ve sonra cookie'ye yaz.
         cookie_token = request.cookies.get(settings.CSRF_COOKIE_NAME)
@@ -114,6 +117,13 @@ class ContextMiddleware(BaseHTTPMiddleware):
 
         async with SessionLocal() as session:
             return await setting_controller.get_search_button(session)
+
+    async def _load_footer_colors(self):
+        from app.controllers import setting_controller
+        from app.core.database import SessionLocal
+
+        async with SessionLocal() as session:
+            return await setting_controller.get_footer_colors(session)
 
     async def _load_footer_pages(self):
         from app.controllers import page_controller

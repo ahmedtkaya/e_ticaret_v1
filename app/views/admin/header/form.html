@@ -1,67 +1,96 @@
 {% extends "layouts/admin_base.html" %}
-{% block title %}{{ 'Menu Ogesi Duzenle' if item else 'Yeni Menu Ogesi' }}{% endblock %}
-{% block heading %}{{ 'Menu Ogesi Duzenle' if item else 'Yeni Menu Ogesi' }}{% endblock %}
+{% block title %}{{ 'Menü Öğesi Düzenle' if item else 'Yeni Menü Öğesi' }}{% endblock %}
+{% block heading %}{{ 'Menü Öğesi Düzenle' if item else 'Yeni Menü Öğesi' }}{% endblock %}
 {% block content %}
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<div class="col-md-6">
-<form method="post" action="{{ '/admin/header/' ~ item.id ~ '/duzenle' if item else '/admin/header/yeni' }}">
-  {{ csrf_input() }}
-  <div class="card border-0 shadow-sm"><div class="card-body">
-    <div class="mb-3">
-      <label class="form-label">Etiket *</label>
-      <input name="label" class="form-control" required value="{{ item.label if item else '' }}">
-      <div class="form-text">Menude gorunecek metin.</div>
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <a href="/admin/header" class="adash-back mb-2"><i class="bi bi-arrow-left"></i> Header Menüsü</a>
+      <h1 class="adash-title">{{ 'Menü Öğesi Düzenle' if item else 'Yeni Menü Öğesi' }}</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <a href="/admin/header" style="color:inherit;text-decoration:none;">Header Menüsü</a><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">{{ 'Düzenle' if item else 'Yeni' }}</span>
+      </nav>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Baglanti Tipi *</label>
-      <select name="link_type" id="link_type" class="form-select">
-        <option value="category" {% if item and item.link_type == 'category' %}selected{% endif %}>Kategori</option>
-        <option value="page" {% if item and item.link_type == 'page' %}selected{% endif %}>Statik Sayfa</option>
-      </select>
+  </div>
+
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+  <form method="post" action="{{ '/admin/header/' ~ item.id ~ '/duzenle' if item else '/admin/header/yeni' }}">
+    {{ csrf_input() }}
+    <div class="adash-panel" style="max-width:640px;">
+      <h2 class="adash-panel-title"><i class="bi bi-list"></i> Menü Öğesi Bilgileri</h2>
+      <div class="adash-form">
+        <div class="lg-field">
+          <label class="lg-label" for="hd-label">Etiket *</label>
+          <input id="hd-label" name="label" class="lg-input" required value="{{ item.label if item else '' }}"
+                 placeholder="Menüde görünecek metin">
+          <span class="lg-help">Menüde görünecek metin.</span>
+        </div>
+
+        <div class="lg-field">
+          <label class="lg-label" for="link_type">Bağlantı Tipi *</label>
+          <select name="link_type" id="link_type" class="lg-select">
+            <option value="category" {% if item and item.link_type == 'category' %}selected{% endif %}>Kategori</option>
+            <option value="page" {% if item and item.link_type == 'page' %}selected{% endif %}>Statik Sayfa</option>
+          </select>
+        </div>
+
+        <div class="lg-field" data-link="category">
+          <label class="lg-label" for="hd-cat">Kategori</label>
+          <select id="hd-cat" name="category_id" class="lg-select">
+            <option value="">— Seçin —</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}" {% if item and item.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="lg-field" data-link="page">
+          <label class="lg-label" for="hd-page">Statik Sayfa</label>
+          <select id="hd-page" name="page_id" class="lg-select">
+            <option value="">— Seçin —</option>
+            {% for p in pages %}
+              <option value="{{ p.id }}" {% if item and item.page_id == p.id %}selected{% endif %}>{{ p.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="lg-field">
+          <label class="lg-label" for="hd-parent">Üst Menü Öğesi</label>
+          <select id="hd-parent" name="parent_id" class="lg-select">
+            <option value="">— Üst Seviye —</option>
+            {% for p in parents %}
+              <option value="{{ p.id }}" {% if item and item.parent_id == p.id %}selected{% endif %}>{{ p.label }}</option>
+            {% endfor %}
+          </select>
+          <span class="lg-help">Bir üst öğeye bağlarsanız dropdown alt öğesi olur (en fazla iki seviye).</span>
+        </div>
+
+        <div class="lg-field">
+          <label class="lg-label" for="hd-sort">Sıralama</label>
+          <input id="hd-sort" name="sort_order" type="number" class="lg-input" value="{{ item.sort_order if item else 0 }}">
+        </div>
+
+        {% if item %}
+        <hr class="adash-divider">
+        <label class="adash-toggle">
+          <span class="adash-switch">
+            <input type="checkbox" name="is_active" value="true" id="active" {% if item.is_active %}checked{% endif %}>
+            <span class="adash-switch-track"></span>
+          </span>
+          <span class="adash-toggle-label">Aktif (menüde gösterilir)</span>
+        </label>
+        {% endif %}
+      </div>
+
+      <div class="adash-form-actions" style="margin-top:18px;">
+        <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-save"></i> Kaydet</button>
+        <a href="/admin/header" class="lg-btn lg-btn--ghost">İptal</a>
+      </div>
     </div>
-    <div class="mb-3" data-link="category">
-      <label class="form-label">Kategori</label>
-      <select name="category_id" class="form-select">
-        <option value="">— Secin —</option>
-        {% for c in categories %}
-          <option value="{{ c.id }}" {% if item and item.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="mb-3" data-link="page">
-      <label class="form-label">Statik Sayfa</label>
-      <select name="page_id" class="form-select">
-        <option value="">— Secin —</option>
-        {% for p in pages %}
-          <option value="{{ p.id }}" {% if item and item.page_id == p.id %}selected{% endif %}>{{ p.title }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Ust Menu Ogesi</label>
-      <select name="parent_id" class="form-select">
-        <option value="">— Ust Seviye —</option>
-        {% for p in parents %}
-          <option value="{{ p.id }}" {% if item and item.parent_id == p.id %}selected{% endif %}>{{ p.label }}</option>
-        {% endfor %}
-      </select>
-      <div class="form-text">Bir ust ogeye baglarsaniz dropdown alt ogesi olur (en fazla iki seviye).</div>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Siralama</label>
-      <input name="sort_order" type="number" class="form-control" value="{{ item.sort_order if item else 0 }}">
-    </div>
-    {% if item %}
-    <div class="form-check mb-3">
-      <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active"
-             {% if item.is_active %}checked{% endif %}>
-      <label class="form-check-label" for="active">Aktif</label>
-    </div>
-    {% endif %}
-    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
-    <a href="/admin/header" class="btn btn-outline-secondary">Iptal</a>
-  </div></div>
-</form>
+  </form>
 </div>
 {% endblock %}
 {% block extra_js %}

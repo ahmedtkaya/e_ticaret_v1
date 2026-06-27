@@ -16,6 +16,7 @@ from app.controllers import (
     category_controller,
     footer_menu_controller,
     page_controller,
+    setting_controller,
 )
 from app.core.database import get_db
 from app.core.deps import require_admin, verify_csrf
@@ -72,10 +73,52 @@ async def list_items(request: Request, db: AsyncSession = Depends(get_db)):
     ordered.extend(i for i in items if i.id not in placed)  # guvenlik: sahipsiz oge
     cats = {c.id: c for c in await category_controller.list_all(db)}
     pages = {p.id: p for p in await page_controller.list_all(db)}
+    footer_colors = await setting_controller.get_footer_colors(db)
     return templates.TemplateResponse(
         request,
         "admin/footer/list.html",
-        {"items": ordered, "by_id": by_id, "cats": cats, "pages": pages},
+        {
+            "items": ordered,
+            "by_id": by_id,
+            "cats": cats,
+            "pages": pages,
+            # Context processor 'footer_colors'i (storefront defaults) admin'de ezdigi
+            # icin forma ayri isimle gecilir (announcement_settings deseni gibi).
+            "footer_colors_settings": footer_colors,
+        },
+    )
+
+
+@router.post("/renkler")
+async def save_footer_colors(
+    request: Request,
+    footer_bg_color: str = Form(""),
+    footer_bottom_bg_color: str = Form(""),
+    footer_heading_color: str = Form(""),
+    footer_link_color: str = Form(""),
+    footer_link_hover_color: str = Form(""),
+    footer_muted_color: str = Form(""),
+    footer_border_color: str = Form(""),
+    footer_social_bg_color: str = Form(""),
+    _: None = Depends(verify_csrf),
+    admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    # Form alan adlari "footer_<field>_color" -> controller alan adlari (FOOTER_COLOR_KEYS).
+    submitted = {
+        "bg_color": footer_bg_color,
+        "bottom_bg_color": footer_bottom_bg_color,
+        "heading_color": footer_heading_color,
+        "link_color": footer_link_color,
+        "link_hover_color": footer_link_hover_color,
+        "muted_color": footer_muted_color,
+        "border_color": footer_border_color,
+        "social_bg_color": footer_social_bg_color,
+    }
+    await setting_controller.set_footer_colors(db, user=admin, **submitted)
+    await audit_controller.log(db, admin, "settings.footer_colors.update", "settings")
+    return RedirectResponse(
+        "/admin/footer?ok=Footer renkleri kaydedildi", status_code=status.HTTP_303_SEE_OTHER
     )
 
 

@@ -1,56 +1,166 @@
 {% extends "layouts/admin_base.html" %}
-{% block title %}Footer Menusu{% endblock %}
-{% block heading %}Footer Menusu{% endblock %}
+{% block title %}Footer Menüsü{% endblock %}
+{% block heading %}Footer Menüsü{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-start mb-3 gap-2 flex-wrap">
-  <p class="text-muted small mb-0" style="max-width:62ch">Footer'daki sutunlar ve linkler. Once bir <strong>sutun</strong> (baslik) ekleyin — orn. "Kurumsal", "Musteri Hizmetleri" — sonra her sutuna <strong>link</strong> (statik sayfa veya kategori) ekleyin. Sira ve aktiflik buradan yonetilir.</p>
-  <div class="text-nowrap">
-    <a href="/admin/footer/yeni?tip=baslik" class="btn btn-primary"><i class="bi bi-plus-square"></i> Yeni Sutun</a>
-    <a href="/admin/footer/yeni?tip=link" class="btn btn-outline-primary"><i class="bi bi-link-45deg"></i> Yeni Link</a>
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <h1 class="adash-title">Footer Menüsü</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Footer Menüsü</span>
+      </nav>
+    </div>
+    <div class="adash-header-actions">
+      <a href="/admin/footer/yeni?tip=baslik" class="lg-btn lg-btn--primary"><i class="bi bi-plus-square"></i> Yeni Sütun</a>
+      <a href="/admin/footer/yeni?tip=link" class="lg-btn lg-btn--ghost"><i class="bi bi-link-45deg"></i> Yeni Link</a>
+    </div>
   </div>
-</div>
-<div class="card border-0 shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr><th>Etiket</th><th>Hedef</th><th>Sutun</th><th>Sira</th><th>Durum</th><th class="text-end">Islemler</th></tr>
+
+  <div class="lg-card" style="padding:14px 18px; margin-bottom:20px; display:flex; gap:10px; align-items:flex-start;">
+    <i class="bi bi-info-circle" style="color:var(--lg-accent); font-size:18px; margin-top:1px;"></i>
+    <p style="margin:0; font-size:14px; color:var(--lg-text-2);">
+      Footer'daki sütunlar ve linkler. Önce bir <strong>sütun</strong> (başlık) ekleyin — örn. "Kurumsal",
+      "Müşteri Hizmetleri" — sonra her sütuna <strong>link</strong> (statik sayfa veya kategori) ekleyin.
+      Sıra ve aktiflik buradan yönetilir.
+    </p>
+  </div>
+
+  {# --- Footer Renkleri paneli (storefront footer'inin renk semasi) --- #}
+  {% set fc_fields = [
+    ('footer_bg_color', 'bg_color', 'Arka Plan', 'Footer ana zemin rengi', '--pv-bg'),
+    ('footer_bottom_bg_color', 'bottom_bg_color', 'Alt Bar Arka Plan', 'Telif/credit barının arka planı', '--pv-bottom'),
+    ('footer_heading_color', 'heading_color', 'Sütun Başlık Rengi', 'Footer kolonlarındaki başlıklar', '--pv-heading'),
+    ('footer_link_color', 'link_color', 'Link Rengi', 'Menü bağlantılarının normal hâli', '--pv-link'),
+    ('footer_link_hover_color', 'link_hover_color', 'Link Hover Rengi', 'Üzerine gelindiğinde link rengi', '--pv-link-hover'),
+    ('footer_muted_color', 'muted_color', 'İkincil Metin', 'Telif satırı rengi', '--pv-muted'),
+    ('footer_border_color', 'border_color', 'Çerçeve / Ayraç', 'Bölücü çizgiler ve ikon kutusu çerçevesi', '--pv-border'),
+    ('footer_social_bg_color', 'social_bg_color', 'Sosyal İkon Arka Plan', 'Sosyal medya butonlarının arka planı', '--pv-social'),
+  ] %}
+  <div id="footer-colors" class="adash-panel" style="margin-bottom:20px;">
+    <h2 class="adash-panel-title"><i class="bi bi-palette"></i> Footer Renkleri</h2>
+    <p class="lg-help" style="margin:-8px 0 16px;">Footer alanının renklerini özelleştirin. Tüm dillerde aynı renkler geçerlidir.</p>
+    <form action="/admin/footer/renkler" method="post">
+      {{ csrf_input() }}
+      <div class="adash-form-row">
+        {% for name, key, label, help, var in fc_fields %}
+        <div class="lg-field">
+          <label class="lg-label" for="fc-{{ key }}">{{ label }}</label>
+          <div class="fc-color-row">
+            <input type="color" id="fc-{{ key }}" name="{{ name }}" class="lg-color fc-swatch"
+                   value="{{ footer_colors_settings[key] }}" data-var="{{ var }}" aria-label="{{ label }}">
+            <input type="text" id="fc-{{ key }}-hex" class="lg-input fc-hex"
+                   value="{{ footer_colors_settings[key] }}" maxlength="7" spellcheck="false" autocomplete="off">
+          </div>
+          <span class="lg-help">{{ help }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div id="fc-preview" class="fc-preview" style="margin-top:18px;">
+        <div class="fc-preview-label">Önizleme</div>
+        <div class="fc-preview-body">
+          <a href="#" class="fc-preview-link" onclick="return false;">Footer link örneği</a>
+          <span class="fc-preview-sep">·</span>
+          <a href="#" class="fc-preview-link" onclick="return false;">örnek bağlantı</a>
+        </div>
+        <div class="fc-preview-bottom">© Telif satırı önizlemesi</div>
+      </div>
+
+      <div class="adash-form-actions" style="margin-top:18px;">
+        <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-save"></i> Kaydet</button>
+      </div>
+    </form>
+  </div>
+
+  <style>
+    #footer-colors .lg-label { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+    #footer-colors .fc-color-row { display: flex; gap: 8px; align-items: center; }
+    #footer-colors .fc-swatch { width: 48px; height: 42px; flex: 0 0 48px; padding: 4px; }
+    #footer-colors .fc-hex { flex: 1 1 auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #footer-colors .fc-preview { border: 1px solid var(--lg-border); border-radius: var(--lg-radius-md); overflow: hidden; background: var(--pv-bg, #0b1220); }
+    #footer-colors .fc-preview-label { padding: 14px 16px 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-muted, #64748b); }
+    #footer-colors .fc-preview-body { padding: 8px 16px 16px; }
+    #footer-colors .fc-preview-link { color: var(--pv-link, #94a3b8); text-decoration: none; }
+    #footer-colors .fc-preview-link:hover { color: var(--pv-link-hover, #ffffff); }
+    #footer-colors .fc-preview-sep { color: var(--pv-link, #94a3b8); margin: 0 6px; }
+    #footer-colors .fc-preview-bottom { padding: 12px 16px; font-size: 13px; color: var(--pv-muted, #64748b); background: var(--pv-bottom, #060b16); border-top: 1px solid var(--pv-border, #1e293b); }
+  </style>
+  <script>
+  (function () {
+    var preview = document.getElementById('fc-preview');
+    var HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+    document.querySelectorAll('#footer-colors .fc-swatch').forEach(function (sw) {
+      var hex = document.getElementById(sw.id + '-hex');
+      function toPreview(val) {
+        if (preview && sw.dataset.var) preview.style.setProperty(sw.dataset.var, val);
+      }
+      sw.addEventListener('input', function () {
+        if (hex) hex.value = sw.value;
+        toPreview(sw.value);
+      });
+      if (hex) hex.addEventListener('input', function () {
+        var val = hex.value.trim();
+        if (HEX.test(val)) { sw.value = val; toPreview(val); }
+      });
+      toPreview(sw.value); // ilk yuklemede onizlemeyi kur
+    });
+  })();
+  </script>
+
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Etiket</th>
+          <th>Hedef</th>
+          <th>Sütun</th>
+          <th class="adash-num">Sıra</th>
+          <th>Durum</th>
+          <th>İşlemler</th>
+        </tr>
       </thead>
       <tbody>
         {% for i in items %}
-        <tr{% if i.link_type == 'heading' %} class="table-light"{% endif %}>
+        <tr{% if i.link_type == 'heading' %} style="background:var(--lg-surface-2,rgba(0,0,0,.02));"{% endif %}>
           <td>
             {% if i.link_type == 'heading' %}
               <i class="bi bi-folder2-open text-secondary"></i> <strong>{{ i.label }}</strong>
             {% else %}
-              <span class="text-muted ms-3">└</span> {{ i.label }}
+              <span class="lg-muted ms-3">└</span> {{ i.label }}
             {% endif %}
           </td>
           <td>
             {% if i.link_type == 'heading' %}
-              <span class="badge bg-secondary-subtle text-secondary-emphasis">Sutun Basligi</span>
+              <span class="lg-badge lg-sem--secondary"><i class="bi bi-folder2"></i> Sütun Başlığı</span>
             {% elif i.link_type == 'category' %}
-              <span class="badge bg-info-subtle text-info-emphasis">Kategori</span>
+              <span class="lg-badge lg-sem--info"><i class="bi bi-tag"></i> Kategori</span>
               {{ cats[i.category_id].name if i.category_id and cats.get(i.category_id) else '—' }}
             {% else %}
-              <span class="badge bg-warning-subtle text-warning-emphasis">Sayfa</span>
+              <span class="lg-badge lg-sem--warning"><i class="bi bi-file-earmark-text"></i> Sayfa</span>
               {{ pages[i.page_id].title if i.page_id and pages.get(i.page_id) else '—' }}
             {% endif %}
           </td>
           <td>{{ by_id[i.parent_id].label if i.parent_id and by_id.get(i.parent_id) else '—' }}</td>
-          <td>{{ i.sort_order }}</td>
-          <td>{% if i.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
-          <td class="text-end text-nowrap">
-            {% if i.link_type == 'heading' %}
-            <a href="/admin/footer/yeni?tip=link&parent={{ i.id }}" class="btn btn-sm btn-outline-success" title="Bu sutuna link ekle"><i class="bi bi-plus-lg"></i> Link</a>
-            {% endif %}
-            <a href="/admin/footer/{{ i.id }}/duzenle" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-            <form action="/admin/footer/{{ i.id }}/sil" method="post" class="d-inline" data-confirm="{{ 'Sutun ve altindaki tum linkler silinsin mi?' if i.link_type == 'heading' else 'Link silinsin mi?' }}">
-              {{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-            </form>
+          <td class="adash-num">{{ i.sort_order }}</td>
+          <td>
+            {% if i.is_active %}<span class="lg-badge lg-sem--success">Aktif</span>
+            {% else %}<span class="lg-badge lg-sem--secondary">Pasif</span>{% endif %}
+          </td>
+          <td>
+            <div class="adash-actions">
+              {% if i.link_type == 'heading' %}
+              <a href="/admin/footer/yeni?tip=link&parent={{ i.id }}" class="adash-act adash-act--ghost" title="Bu sütuna link ekle"><i class="bi bi-plus-lg"></i> Link</a>
+              {% endif %}
+              <a href="/admin/footer/{{ i.id }}/duzenle" class="adash-act adash-act--edit"><i class="bi bi-pencil"></i> Düzenle</a>
+              <form action="/admin/footer/{{ i.id }}/sil" method="post" class="d-inline" data-confirm="{{ 'Sütun ve altındaki tüm linkler silinsin mi?' if i.link_type == 'heading' else 'Link silinsin mi?' }}">
+                {{ csrf_input() }}<button class="adash-act adash-act--del adash-act--icon" title="Sil"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-4">Henuz footer ogesi yok. "Yeni Sutun" ile baslayin.</td></tr>
+        <tr><td colspan="6"><div class="lg-empty"><i class="bi bi-layout-text-window-reverse"></i> Henüz footer öğesi yok. "Yeni Sütun" ile başlayın.</div></td></tr>
         {% endfor %}
       </tbody>
     </table>

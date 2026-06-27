@@ -3,39 +3,70 @@
 {% block title %}Rozetler{% endblock %}
 {% block heading %}Rozetler{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <span class="text-muted">Urunlerin uzerinde gosterilen etiketler (Yeni, Cok Satan, vb.)</span>
-  <a href="/admin/rozetler/yeni" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Rozet</a>
-</div>
-<div class="card border-0 shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr><th>Onizleme</th><th>Ad</th><th>Konum</th><th>Sira</th><th>Durum</th><th class="text-end">Islemler</th></tr>
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <h1 class="adash-title">Rozetler</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Rozetler</span>
+      </nav>
+    </div>
+    <div class="adash-header-actions">
+      <a href="/admin/rozetler/yeni" class="lg-btn lg-btn--primary"><i class="bi bi-plus-lg"></i> Yeni Rozet</a>
+    </div>
+  </div>
+
+  <div class="lg-card" style="padding:14px 18px; margin-bottom:20px; display:flex; gap:10px; align-items:flex-start;">
+    <i class="bi bi-info-circle" style="color:var(--lg-accent); font-size:18px; margin-top:1px;"></i>
+    <p style="margin:0; font-size:14px; color:var(--lg-text-2);">
+      Ürünlerin üzerinde gösterilen etiketler (Yeni, Çok Satan, vb.). Renk/ikon ya da görsel ile tasarlanır.
+    </p>
+  </div>
+
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Önizleme</th>
+          <th>Ad</th>
+          <th>Konum</th>
+          <th class="adash-num">Sıra</th>
+          <th>Durum</th>
+          <th>İşlemler</th>
+        </tr>
       </thead>
       <tbody>
         {% for b in badges %}
         <tr>
           <td>{{ badges_m.chip(b) }}</td>
           <td>
-            {{ b.name }} <code class="text-muted small">{{ b.slug }}</code>
-            {% if b.image_url %}<span class="badge bg-info-subtle text-info-emphasis ms-1"><i class="bi bi-image"></i> Gorsel</span>{% endif %}
+            <div class="fw-semibold">{{ b.name }}</div>
+            <div class="adash-chips">
+              <span class="lg-code">{{ b.slug }}</span>
+              {% if b.image_url %}<span class="lg-badge lg-sem--info"><i class="bi bi-image"></i> Görsel</span>{% endif %}
+            </div>
           </td>
-          <td>{{ 'Sag ust' if b.position == 'end' else 'Sol ust' }}</td>
-          <td>{{ b.sort_order }}</td>
-          <td>{% if b.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
-          <td class="text-end">
-            <a href="/admin/rozetler/{{ b.id }}/duzenle" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-            <form action="/admin/rozetler/{{ b.id }}/sil" method="post" class="d-inline" data-confirm="Rozet pasiflestirilsin mi?">
-              {{ csrf_input() }}<button class="btn btn-sm btn-outline-warning" title="Pasiflestir"><i class="bi bi-eye-slash"></i></button>
-            </form>
-            <form action="/admin/rozetler/{{ b.id }}/kalici-sil" method="post" class="d-inline" data-confirm="Rozet kalici silinsin mi? Tum urunlerden kaldirilir.">
-              {{ csrf_input() }}<button class="btn btn-sm btn-outline-danger" title="Kalici sil"><i class="bi bi-trash"></i></button>
-            </form>
+          <td>{{ 'Sağ üst' if b.position == 'end' else 'Sol üst' }}</td>
+          <td class="adash-num">{{ b.sort_order }}</td>
+          <td>
+            {% if b.is_active %}<span class="lg-badge lg-sem--success">Aktif</span>
+            {% else %}<span class="lg-badge lg-sem--secondary">Pasif</span>{% endif %}
+          </td>
+          <td>
+            <div class="adash-actions">
+              <a href="/admin/rozetler/{{ b.id }}/duzenle" class="adash-act adash-act--edit"><i class="bi bi-pencil"></i> Düzenle</a>
+              <form action="/admin/rozetler/{{ b.id }}/sil" method="post" class="d-inline" data-confirm="Rozet pasiflestirilsin mi?">
+                {{ csrf_input() }}<button class="adash-act adash-act--ghost" title="Pasifleştir"><i class="bi bi-eye-slash"></i></button>
+              </form>
+              <form action="/admin/rozetler/{{ b.id }}/kalici-sil" method="post" class="d-inline" data-confirm="Rozet kalici silinsin mi? Tum urunlerden kaldirilir.">
+                {{ csrf_input() }}<button class="adash-act adash-act--del" title="Kalıcı sil"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-4">Henuz rozet yok.</td></tr>
+        <tr><td colspan="6"><div class="lg-empty"><i class="bi bi-award"></i> Henüz rozet yok.</div></td></tr>
         {% endfor %}
       </tbody>
     </table>

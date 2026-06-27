@@ -2,80 +2,113 @@
 {% block title %}{{ attribute.name }} | Varyant Tipi{% endblock %}
 {% block heading %}Varyant Tipi: {{ attribute.name }}{% endblock %}
 {% block content %}
-
-<a href="/admin/varyantlar" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> Varyantlar</a>
-
-<div class="row g-4">
-  <div class="col-md-5">
-    <div class="card border-0 shadow-sm">
-      <div class="card-body">
-        <h6 class="card-title mb-3">Tip Bilgileri</h6>
-        <form method="post" action="/admin/varyantlar/{{ attribute.id }}/duzenle">
-          {{ csrf_input() }}
-          <div class="mb-3">
-            <label class="form-label">Tip Adi *</label>
-            <input name="name" class="form-control" required value="{{ attribute.name }}">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Siralama</label>
-            <input name="sort_order" type="number" class="form-control" value="{{ attribute.sort_order }}">
-          </div>
-          <div class="form-check mb-3">
-            <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active" {% if attribute.is_active %}checked{% endif %}>
-            <label class="form-check-label" for="active">Aktif</label>
-          </div>
-          <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
-        </form>
-
-        <hr>
-        <h6 class="card-title mb-3">Yeni Deger</h6>
-        <form method="post" action="/admin/varyantlar/{{ attribute.id }}/deger" class="row g-2 align-items-end">
-          {{ csrf_input() }}
-          <div class="col-7">
-            <label class="form-label">Deger *</label>
-            <input name="value" class="form-control" required placeholder="Orn. Kirmizi, M">
-          </div>
-          <div class="col-3">
-            <label class="form-label">Sira</label>
-            <input name="sort_order" type="number" class="form-control" value="0">
-          </div>
-          <div class="col-2">
-            <button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i></button>
-          </div>
-        </form>
-      </div>
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <a href="/admin/varyantlar" class="adash-back mb-2"><i class="bi bi-arrow-left"></i> Varyantlar</a>
+      <h1 class="adash-title">{{ attribute.name }}</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <a href="/admin/varyantlar" style="color:inherit;text-decoration:none;">Varyantlar</a><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">{{ attribute.name }}</span>
+      </nav>
     </div>
   </div>
 
-  <div class="col-md-7">
-    <div class="card border-0 shadow-sm">
-      <div class="card-body">
-        <h6 class="card-title mb-3">Degerler</h6>
-        {% for v in attribute.values %}
-        <form method="post" action="/admin/varyantlar/deger/{{ v.id }}/duzenle" class="row g-2 align-items-center mb-2">
+  <div class="adash-grid">
+    <div class="adash-panel">
+      <h2 class="adash-panel-title"><i class="bi bi-tags"></i> Değerler</h2>
+      {% if attribute.values %}
+      <div class="lg-table-wrap">
+        <table class="lg-table">
+          <thead>
+            <tr>
+              <th>Değer</th>
+              <th class="adash-num" style="width:90px">Sıra</th>
+              <th style="width:80px">Aktif</th>
+              <th style="width:110px">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in attribute.values %}
+            <tr>
+              {# HTML5 form= ile alanlar tek gizli forma baglanir. #}
+              <td><input form="dv-{{ v.id }}" name="value" class="lg-input lg-input--sm" value="{{ v.value }}"></td>
+              <td><input form="dv-{{ v.id }}" name="sort_order" type="number" class="lg-input lg-input--sm" value="{{ v.sort_order }}"></td>
+              <td>
+                <label class="adash-switch" title="Aktif/Pasif">
+                  <input form="dv-{{ v.id }}" type="checkbox" name="is_active" value="true" {% if v.is_active %}checked{% endif %}>
+                  <span class="adash-switch-track"></span>
+                </label>
+              </td>
+              <td>
+                <div class="adash-actions">
+                  <form id="dv-{{ v.id }}" method="post" action="/admin/varyantlar/deger/{{ v.id }}/duzenle" class="d-inline">
+                    {{ csrf_input() }}<input type="hidden" name="attribute_id" value="{{ attribute.id }}">
+                  </form>
+                  <button form="dv-{{ v.id }}" class="adash-act adash-act--edit adash-act--icon" title="Kaydet"><i class="bi bi-check-lg"></i></button>
+                  <form method="post" action="/admin/varyantlar/deger/{{ v.id }}/sil" class="d-inline" data-confirm="Deger pasiflestirilsin mi?">
+                    {{ csrf_input() }}<input type="hidden" name="attribute_id" value="{{ attribute.id }}">
+                    <button class="adash-act adash-act--del adash-act--icon" title="Sil"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="lg-empty"><i class="bi bi-tags"></i> Henüz değer yok. Sağdan ekleyin.</div>
+      {% endif %}
+    </div>
+
+    <div style="display:grid; gap:20px;">
+      <div class="adash-panel">
+        <h2 class="adash-panel-title"><i class="bi bi-plus-circle"></i> Yeni Değer</h2>
+        <form method="post" action="/admin/varyantlar/{{ attribute.id }}/deger" class="adash-form">
           {{ csrf_input() }}
-          <input type="hidden" name="attribute_id" value="{{ attribute.id }}">
-          <div class="col-5"><input name="value" class="form-control form-control-sm" value="{{ v.value }}"></div>
-          <div class="col-2"><input name="sort_order" type="number" class="form-control form-control-sm" value="{{ v.sort_order }}"></div>
-          <div class="col-3 form-check ms-2">
-            <input type="checkbox" class="form-check-input" name="is_active" value="true" id="v{{ v.id }}" {% if v.is_active %}checked{% endif %}>
-            <label class="form-check-label small" for="v{{ v.id }}">Aktif</label>
+          <div class="adash-form-row adash-form-row--tight" style="grid-template-columns:2fr 1fr;">
+            <div class="lg-field">
+              <label class="lg-label" for="nv-val">Değer *</label>
+              <input id="nv-val" name="value" class="lg-input" required placeholder="Örn. Kırmızı, M">
+            </div>
+            <div class="lg-field">
+              <label class="lg-label" for="nv-sort">Sıra</label>
+              <input id="nv-sort" name="sort_order" type="number" class="lg-input" value="0">
+            </div>
           </div>
-          <div class="col-2 d-flex gap-1">
-            <button class="btn btn-sm btn-outline-primary" title="Kaydet"><i class="bi bi-save"></i></button>
+          <div class="adash-form-actions">
+            <button class="lg-btn lg-btn--primary"><i class="bi bi-plus-lg"></i> Değer Ekle</button>
           </div>
         </form>
-        <form method="post" action="/admin/varyantlar/deger/{{ v.id }}/sil" class="mb-3" data-confirm="Deger pasiflestirilsin mi?">
+      </div>
+
+      <div class="adash-panel">
+        <h2 class="adash-panel-title"><i class="bi bi-gear"></i> Tip Bilgileri</h2>
+        <form method="post" action="/admin/varyantlar/{{ attribute.id }}/duzenle" class="adash-form">
           {{ csrf_input() }}
-          <input type="hidden" name="attribute_id" value="{{ attribute.id }}">
-          <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Sil</button>
+          <div class="lg-field">
+            <label class="lg-label" for="vt-name">Tip Adı *</label>
+            <input id="vt-name" name="name" class="lg-input" required value="{{ attribute.name }}">
+          </div>
+          <div class="lg-field">
+            <label class="lg-label" for="vt-sort">Sıralama</label>
+            <input id="vt-sort" name="sort_order" type="number" class="lg-input" value="{{ attribute.sort_order }}">
+          </div>
+          <label class="adash-toggle">
+            <span class="adash-switch">
+              <input type="checkbox" name="is_active" value="true" {% if attribute.is_active %}checked{% endif %}>
+              <span class="adash-switch-track"></span>
+            </span>
+            <span class="adash-toggle-label">Aktif</span>
+          </label>
+          <div class="adash-form-actions">
+            <button class="lg-btn lg-btn--primary"><i class="bi bi-save"></i> Kaydet</button>
+          </div>
         </form>
-        {% else %}
-        <p class="text-muted">Henuz deger yok. Soldan ekleyin.</p>
-        {% endfor %}
       </div>
     </div>
   </div>
 </div>
-
 {% endblock %}

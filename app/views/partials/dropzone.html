@@ -1,0 +1,12 @@
+{# Görsel yükleme alanı (sürükle-bırak). admin.js içindeki [data-drop] init'i ile çalışır. #}
+{% macro dropzone(name, required=false, accept="image/*", multiple=false, help="PNG, JPG, GIF · Maks. 5MB", title="Görselleri buraya sürükleyin") %}
+<div class="adash-drop" data-drop>
+  <input type="file" name="{{ name }}" accept="{{ accept }}" class="adash-drop-input"
+         {% if required %}required{% endif %} {% if multiple %}multiple{% endif %}>
+  <i class="bi bi-cloud-arrow-up adash-drop-icon"></i>
+  <div class="adash-drop-title">{{ title }}</div>
+  <button type="button" class="adash-drop-btn" tabindex="-1"><i class="bi bi-upload"></i> Dosya Seç</button>
+  <div class="adash-drop-help">{{ help }}</div>
+  <div class="adash-drop-previews" data-drop-previews></div>
+</div>
+{% endmacro %}

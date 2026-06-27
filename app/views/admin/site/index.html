@@ -1,46 +1,126 @@
 {% extends "layouts/admin_base.html" %}
-{% block title %}Site Yonetimi{% endblock %}
-{% block heading %}Site Yonetimi · Sayfalar{% endblock %}
+{% block title %}Sayfalar{% endblock %}
+{% block heading %}Sayfalar{% endblock %}
 {% block content %}
-
-<div class="row g-4">
-  <!-- MEVCUT SAYFALAR -->
-  <div class="col-lg-8">
-    <h5><i class="bi bi-file-earmark-text"></i> Icerik Sayfalari</h5>
-    <p class="text-muted small">Footer'daki "Kurumsal" basligi altinda aktif sayfalar listelenir.</p>
-
-    {% for p in pages %}
-    <div class="card border-0 shadow-sm mb-2"><div class="card-body d-flex gap-2 align-items-center">
-      <div class="flex-grow-1">
-        <div class="fw-semibold">{{ p.title }}</div>
-        <div class="text-muted small">
-          /sayfa/{{ p.slug }} · Sira: {{ p.sort_order }} ·
-          {% if p.is_active %}<span class="text-success">Aktif</span>{% else %}<span class="text-danger">Pasif</span>{% endif %}
-        </div>
-      </div>
-      <a href="/sayfa/{{ p.slug }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Onizle"><i class="bi bi-box-arrow-up-right"></i></a>
-      <a href="/admin/site-yonetimi/{{ p.id }}/duzenle" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i> Duzenle</a>
-      <form action="/admin/site-yonetimi/{{ p.id }}/durum" method="post">{{ csrf_input() }}<button class="btn btn-sm btn-outline-secondary" title="Aktif/Pasif"><i class="bi bi-toggle-on"></i></button></form>
-      <form action="/admin/site-yonetimi/{{ p.id }}/sil" method="post" data-confirm="Sayfa silinsin mi?">{{ csrf_input() }}
-        <button class="btn btn-sm btn-outline-danger" title="Sil" {% if p.slug in default_slugs %}disabled{% endif %}><i class="bi bi-trash"></i></button>
-      </form>
-    </div></div>
-    {% else %}<p class="text-muted small">Sayfa yok.</p>{% endfor %}
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <h1 class="adash-title">Sayfalar</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Sayfalar</span>
+      </nav>
+    </div>
   </div>
 
-  <!-- YENI SAYFA -->
-  <div class="col-lg-4">
-    <h5><i class="bi bi-plus-circle"></i> Yeni Sayfa</h5>
-    <div class="card border-0 shadow-sm"><div class="card-body">
-      <form method="post" action="/admin/site-yonetimi/yeni">
+  <div class="lg-card" style="padding:14px 18px; margin-bottom:20px; display:flex; gap:10px; align-items:flex-start;">
+    <i class="bi bi-info-circle" style="color:var(--lg-accent); font-size:18px; margin-top:1px;"></i>
+    <p style="margin:0; font-size:14px; color:var(--lg-text-2);">
+      Hakkımızda, İletişim, Mesafeli Satış Sözleşmesi gibi statik içerik sayfaları. Yayında olanlar
+      footer'daki <strong>"Kurumsal"</strong> başlığı altında listelenir. Sistem sayfalarının bağlantısı
+      sabittir ve silinemez.
+    </p>
+  </div>
+
+  <div class="adash-grid">
+
+    <!-- ============ MEVCUT SAYFALAR ============ -->
+    <div class="adash-panel">
+      <h2 class="adash-panel-title">
+        <i class="bi bi-file-earmark-text"></i> İçerik Sayfaları
+        <span class="lg-badge lg-sem--secondary" style="margin-left:auto;">{{ pages|length }}</span>
+      </h2>
+
+      <div class="lg-table-wrap">
+        <table class="lg-table">
+          <thead>
+            <tr>
+              <th>Sayfa</th>
+              <th class="adash-num">Sıra</th>
+              <th>Durum</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in pages %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ p.title }}</div>
+                <div class="adash-chips" style="margin-top:3px;">
+                  <span class="lg-code">/sayfa/{{ p.slug }}</span>
+                  {% if p.slug in default_slugs %}<span class="lg-badge lg-sem--info"><i class="bi bi-lock"></i> Sistem</span>{% endif %}
+                </div>
+              </td>
+              <td class="adash-num">{{ p.sort_order }}</td>
+              <td>
+                {% if p.is_active %}<span class="lg-badge lg-sem--success">Aktif</span>
+                {% else %}<span class="lg-badge lg-sem--secondary">Pasif</span>{% endif %}
+              </td>
+              <td>
+                <div class="adash-actions" style="flex-wrap:nowrap;">
+                  <form action="/admin/site-yonetimi/{{ p.id }}/durum" method="post" class="d-inline">
+                    {{ csrf_input() }}
+                    <label class="adash-switch" title="Aktif/Pasif">
+                      <input type="checkbox" data-autosubmit {% if p.is_active %}checked{% endif %}
+                             aria-label="{{ p.title }} aktif/pasif">
+                      <span class="adash-switch-track"></span>
+                    </label>
+                  </form>
+                  <div class="adash-act-strip">
+                    <a href="/sayfa/{{ p.slug }}" target="_blank" rel="noopener" class="adash-act adash-act--ghost adash-act--icon" title="Mağazada önizle">
+                      <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <a href="/admin/site-yonetimi/{{ p.id }}/duzenle" class="adash-act adash-act--edit"><i class="bi bi-pencil"></i> Düzenle</a>
+                    {% if p.slug in default_slugs %}
+                    <button class="adash-act adash-act--del adash-act--icon" disabled title="Sistem sayfası silinemez"><i class="bi bi-trash"></i></button>
+                    {% else %}
+                    <form action="/admin/site-yonetimi/{{ p.id }}/sil" method="post" class="d-inline" data-confirm="Sayfa silinsin mi?">
+                      {{ csrf_input() }}<button class="adash-act adash-act--del adash-act--icon" title="Sil"><i class="bi bi-trash"></i></button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4"><div class="lg-empty"><i class="bi bi-file-earmark-text"></i> Henüz sayfa yok.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ YENI SAYFA ============ -->
+    <div class="adash-panel" style="position:sticky; top:16px;">
+      <h2 class="adash-panel-title"><i class="bi bi-plus-circle"></i> Yeni Sayfa</h2>
+      <form method="post" action="/admin/site-yonetimi/yeni" class="adash-form">
         {{ csrf_input() }}
-        <div class="mb-2"><label class="form-label small">Baslik *</label><input name="title" class="form-control" required maxlength="200"></div>
-        <div class="mb-2"><label class="form-label small">Icerik</label><textarea name="content" rows="6" class="form-control"></textarea></div>
-        <div class="mb-2"><label class="form-label small">Sira</label><input name="sort_order" type="number" value="0" class="form-control"></div>
-        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="is_active" id="new_active" checked><label class="form-check-label small" for="new_active">Yayinda (footer'da goster)</label></div>
-        <button class="btn btn-primary btn-sm w-100"><i class="bi bi-plus"></i> Sayfa Ekle</button>
+        <div class="lg-field">
+          <label class="lg-label">Başlık *</label>
+          <input name="title" class="lg-input" required maxlength="200" placeholder="Örn. Hakkımızda">
+        </div>
+        <div class="lg-field">
+          <label class="lg-label">İçerik</label>
+          <textarea name="content" rows="6" class="lg-input" style="resize:vertical;"></textarea>
+          <span class="lg-help">Düz metin yazın; satır sonları mağazada korunur.</span>
+        </div>
+        <div class="lg-field">
+          <label class="lg-label">Sıra</label>
+          <input name="sort_order" type="number" value="0" class="lg-input">
+        </div>
+        <label class="adash-toggle">
+          <span class="adash-switch">
+            <input type="checkbox" name="is_active" id="new_active" checked>
+            <span class="adash-switch-track"></span>
+          </span>
+          <span class="adash-toggle-label">Yayında (footer'da göster)</span>
+        </label>
+        <div class="adash-form-actions">
+          <button class="lg-btn lg-btn--primary"><i class="bi bi-plus-lg"></i> Sayfa Ekle</button>
+        </div>
       </form>
-    </div></div>
+    </div>
+
   </div>
 </div>
 {% endblock %}

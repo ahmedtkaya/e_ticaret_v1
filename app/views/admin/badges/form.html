@@ -2,102 +2,131 @@
 {% block title %}{{ 'Rozet Duzenle' if badge else 'Yeni Rozet' }}{% endblock %}
 {% block heading %}{{ 'Rozet Duzenle' if badge else 'Yeni Rozet' }}{% endblock %}
 {% block content %}
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<div class="col-md-7">
-<form method="post" enctype="multipart/form-data"
-      action="{{ '/admin/rozetler/' ~ badge.id ~ '/duzenle' if badge else '/admin/rozetler/yeni' }}">
-  {{ csrf_input() }}
-  <div class="card border-0 shadow-sm"><div class="card-body">
-
-    <div class="mb-3">
-      <label class="form-label">Rozet Adi *</label>
-      <input id="bd-name" name="name" class="form-control" required maxlength="60"
-             value="{{ badge.name if badge else '' }}" placeholder="Orn. Yeni, Cok Satan, El Yapimi">
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <a href="/admin/rozetler" class="adash-back mb-2"><i class="bi bi-arrow-left"></i> Rozetler</a>
+      <h1 class="adash-title">{{ 'Rozet Düzenle' if badge else 'Yeni Rozet' }}</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <a href="/admin/rozetler" style="color:inherit;text-decoration:none;">Rozetler</a><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">{{ 'Düzenle' if badge else 'Yeni' }}</span>
+      </nav>
     </div>
+  </div>
 
-    <div class="row">
-      <div class="col-md-4 mb-3">
-        <label class="form-label">Arka Plan Rengi</label>
-        <input id="bd-bg" name="bg_color" type="color" class="form-control form-control-color"
-               value="{{ badge.bg_color if badge else '#0d6efd' }}">
-      </div>
-      <div class="col-md-4 mb-3">
-        <label class="form-label">Yazi Rengi</label>
-        <input id="bd-text" name="text_color" type="color" class="form-control form-control-color"
-               value="{{ badge.text_color if badge else '#ffffff' }}">
-      </div>
-      <div class="col-md-4 mb-3">
-        <label class="form-label">Konum</label>
-        <select name="position" class="form-select">
-          <option value="start" {% if not badge or badge.position == 'start' %}selected{% endif %}>Sol ust</option>
-          <option value="end" {% if badge and badge.position == 'end' %}selected{% endif %}>Sag ust</option>
-        </select>
-      </div>
-    </div>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 
-    <div class="row">
-      <div class="col-md-8 mb-3">
-        <label class="form-label">Ikon (opsiyonel)</label>
-        <input id="bd-icon" name="icon" class="form-control" maxlength="40"
-               value="{{ badge.icon if badge and badge.icon else '' }}" placeholder="Orn. bi-star-fill, bi-fire">
-        <div class="form-text">
-          <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icons</a>
-          sinif adi. Bos birakilirsa ikon gosterilmez.
-        </div>
-      </div>
-      <div class="col-md-4 mb-3">
-        <label class="form-label">Siralama</label>
-        <input name="sort_order" type="number" class="form-control" value="{{ badge.sort_order if badge else 0 }}">
-      </div>
-    </div>
+  <form method="post" enctype="multipart/form-data"
+        action="{{ '/admin/rozetler/' ~ badge.id ~ '/duzenle' if badge else '/admin/rozetler/yeni' }}">
+    {{ csrf_input() }}
+    <div class="adash-grid">
 
-    <hr>
-    <div class="mb-3">
-      <label class="form-label">Rozet Gorseli (opsiyonel)</label>
-      {% if badge and badge.image_url %}
-        <div class="d-flex align-items-center gap-3 mb-2">
-          <img src="{{ badge.image_url }}" alt="{{ badge.name }}"
-               style="height:48px;width:auto;max-width:120px;object-fit:contain;border:1px solid #eee;border-radius:.25rem;padding:2px">
-          <div class="form-check">
-            <input type="checkbox" class="form-check-input" name="remove_image" value="true" id="bd-remove">
-            <label class="form-check-label text-danger" for="bd-remove">Gorseli kaldir</label>
+      <div class="adash-panel">
+        <h2 class="adash-panel-title"><i class="bi bi-award"></i> Rozet Bilgileri</h2>
+        <div class="adash-form">
+          <div class="lg-field">
+            <label class="lg-label" for="bd-name">Rozet Adı *</label>
+            <input id="bd-name" name="name" class="lg-input" required maxlength="60"
+                   value="{{ badge.name if badge else '' }}" placeholder="Örn. Yeni, Çok Satan, El Yapımı">
           </div>
+
+          <div class="adash-form-row">
+            <div class="lg-field">
+              <label class="lg-label" for="bd-bg">Arka Plan Rengi</label>
+              <input id="bd-bg" name="bg_color" type="color" class="lg-color"
+                     value="{{ badge.bg_color if badge else '#0d6efd' }}">
+            </div>
+            <div class="lg-field">
+              <label class="lg-label" for="bd-text">Yazı Rengi</label>
+              <input id="bd-text" name="text_color" type="color" class="lg-color"
+                     value="{{ badge.text_color if badge else '#ffffff' }}">
+            </div>
+            <div class="lg-field">
+              <label class="lg-label" for="bd-pos">Konum</label>
+              <select id="bd-pos" name="position" class="lg-select">
+                <option value="start" {% if not badge or badge.position == 'start' %}selected{% endif %}>Sol üst</option>
+                <option value="end" {% if badge and badge.position == 'end' %}selected{% endif %}>Sağ üst</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="adash-form-row" style="grid-template-columns:2fr 1fr;">
+            <div class="lg-field">
+              <label class="lg-label" for="bd-icon">İkon (opsiyonel)</label>
+              <input id="bd-icon" name="icon" class="lg-input" maxlength="40"
+                     value="{{ badge.icon if badge and badge.icon else '' }}" placeholder="Örn. bi-star-fill, bi-fire">
+              <span class="lg-help">
+                <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener" style="color:var(--lg-accent);">Bootstrap Icons</a>
+                sınıf adı. Boş bırakılırsa ikon gösterilmez.
+              </span>
+            </div>
+            <div class="lg-field">
+              <label class="lg-label" for="bd-sort">Sıralama</label>
+              <input id="bd-sort" name="sort_order" type="number" class="lg-input" value="{{ badge.sort_order if badge else 0 }}">
+            </div>
+          </div>
+
+          <hr class="adash-divider">
+
+          <div class="lg-field">
+            <label class="lg-label">Rozet Görseli (opsiyonel)</label>
+            {% if badge and badge.image_url %}
+            <div class="adash-img-row" style="margin-bottom:8px;">
+              <img src="{{ badge.image_url }}" alt="{{ badge.name }}">
+              <label class="adash-toggle">
+                <span class="adash-switch">
+                  <input type="checkbox" name="remove_image" value="true" id="bd-remove">
+                  <span class="adash-switch-track"></span>
+                </span>
+                <span class="adash-toggle-label" style="color:var(--lg-sem-danger,#DC2626);">Görseli kaldır</span>
+              </label>
+            </div>
+            {% endif %}
+            <input id="bd-image" type="file" name="image" class="lg-input" accept="image/*">
+            <span class="lg-help">
+              PNG (şeffaf zemin önerilir) / JPG / WEBP / GIF, en fazla 5 MB.
+              <strong>Görsel yüklenirse</strong> rozet renk/ikon yerine bu tasarımla gösterilir.
+            </span>
+          </div>
+
+          {% if badge %}
+          <hr class="adash-divider">
+          <label class="adash-toggle">
+            <span class="adash-switch">
+              <input type="checkbox" name="is_active" value="true" id="active" {% if badge.is_active %}checked{% endif %}>
+              <span class="adash-switch-track"></span>
+            </span>
+            <span class="adash-toggle-label">Aktif (mağazada gösterilir)</span>
+          </label>
+          {% endif %}
         </div>
-      {% endif %}
-      <input id="bd-image" type="file" name="image" class="form-control" accept="image/*">
-      <div class="form-text">
-        PNG (seffaf zemin onerilir) / JPG / WEBP / GIF, en fazla 5 MB.
-        <strong>Gorsel yuklenirse</strong> rozet renk/ikon yerine bu tasarimla gosterilir.
+      </div>
+
+      <div class="adash-panel" style="position:sticky; top:16px;">
+        <h2 class="adash-panel-title"><i class="bi bi-eye"></i> Canlı Önizleme</h2>
+        <div class="adash-preview-stage">
+          {# Gorsel onizleme (yuklenen yeni dosya veya mevcut gorsel) #}
+          <img id="bd-preview-img" alt="Rozet onizleme"
+               src="{{ badge.image_url if badge and badge.image_url else '' }}"
+               style="height:60px;width:auto;max-width:170px;object-fit:contain;{% if not (badge and badge.image_url) %}display:none;{% endif %}">
+          {# Renkli etiket onizleme (gorsel yoksa) #}
+          <span id="bd-preview" class="badge"
+                style="background-color:{{ badge.bg_color if badge else '#0d6efd' }};color:{{ badge.text_color if badge else '#ffffff' }};{% if badge and badge.image_url %}display:none;{% endif %}">
+            <i id="bd-preview-icon" class="bi {{ badge.icon if badge and badge.icon else '' }}"
+               {% if not (badge and badge.icon) %}style="display:none"{% endif %}></i>
+            <span id="bd-preview-text">{{ badge.name if badge else 'Rozet' }}</span>
+          </span>
+        </div>
+        <p class="lg-help" style="margin-top:10px;">Ürün kartı üzerinde bu şekilde görünür.</p>
       </div>
     </div>
 
-    <div class="mb-3">
-      <label class="form-label d-block">Onizleme</label>
-      {# Gorsel onizleme (yuklenen yeni dosya veya mevcut gorsel) #}
-      <img id="bd-preview-img" alt="Rozet onizleme"
-           src="{{ badge.image_url if badge and badge.image_url else '' }}"
-           style="height:48px;width:auto;max-width:120px;object-fit:contain;{% if not (badge and badge.image_url) %}display:none;{% endif %}">
-      {# Renkli etiket onizleme (gorsel yoksa) #}
-      <span id="bd-preview" class="badge fs-6"
-            style="background-color:{{ badge.bg_color if badge else '#0d6efd' }};color:{{ badge.text_color if badge else '#ffffff' }};{% if badge and badge.image_url %}display:none;{% endif %}">
-        <i id="bd-preview-icon" class="bi {{ badge.icon if badge and badge.icon else '' }}"
-           {% if not (badge and badge.icon) %}style="display:none"{% endif %}></i>
-        <span id="bd-preview-text">{{ badge.name if badge else 'Rozet' }}</span>
-      </span>
+    <div class="adash-form-actions" style="margin-top:20px;">
+      <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-save"></i> Kaydet</button>
+      <a href="/admin/rozetler" class="lg-btn lg-btn--ghost">İptal</a>
     </div>
-
-    {% if badge %}
-    <div class="form-check mb-3">
-      <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active"
-             {% if badge.is_active %}checked{% endif %}>
-      <label class="form-check-label" for="active">Aktif (magazada gosterilir)</label>
-    </div>
-    {% endif %}
-
-    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
-    <a href="/admin/rozetler" class="btn btn-outline-secondary">Iptal</a>
-  </div></div>
-</form>
+  </form>
 </div>
 
 <script>

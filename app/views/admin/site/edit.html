@@ -1,49 +1,71 @@
 {% extends "layouts/admin_base.html" %}
-{% block title %}{{ page.title }} · Duzenle{% endblock %}
-{% block heading %}Site Yonetimi · {{ page.title }}{% endblock %}
+{% block title %}{{ page.title }} · Düzenle{% endblock %}
+{% block heading %}Sayfa Düzenle{% endblock %}
 {% block content %}
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <a href="/admin/site-yonetimi" class="adash-back mb-2"><i class="bi bi-arrow-left"></i> Sayfalar</a>
+      <h1 class="adash-title">{{ page.title }}</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <a href="/admin/site-yonetimi" style="color:inherit;text-decoration:none;">Sayfalar</a><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Düzenle</span>
+      </nav>
+    </div>
+    <div class="adash-header-actions">
+      <a href="/sayfa/{{ page.slug }}" target="_blank" rel="noopener" class="lg-btn lg-btn--ghost">
+        <i class="bi bi-box-arrow-up-right"></i> Mağazada Önizle
+      </a>
+    </div>
+  </div>
 
-<div class="mb-3">
-  <a href="/admin/site-yonetimi" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Sayfalar</a>
-  <a href="/sayfa/{{ page.slug }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right"></i> Magazada Onizle</a>
-</div>
-
-<div class="row">
-  <div class="col-lg-9">
-    <div class="card border-0 shadow-sm"><div class="card-body">
-      <form method="post" action="/admin/site-yonetimi/{{ page.id }}/guncelle">
-        {{ csrf_input() }}
-        <div class="mb-3">
-          <label class="form-label">Baslik *</label>
-          <input name="title" class="form-control" required maxlength="200" value="{{ page.title }}">
+  <form method="post" action="/admin/site-yonetimi/{{ page.id }}/guncelle">
+    {{ csrf_input() }}
+    <div class="adash-panel">
+      <h2 class="adash-panel-title"><i class="bi bi-file-earmark-text"></i> Sayfa İçeriği</h2>
+      <div class="adash-form">
+        <div class="lg-field">
+          <label class="lg-label">Başlık *</label>
+          <input name="title" class="lg-input" required maxlength="200" value="{{ page.title }}">
         </div>
 
-        <div class="mb-3">
-          <label class="form-label">Icerik</label>
-          <textarea name="content" rows="16" class="form-control" style="font-family: inherit;">{{ page.content }}</textarea>
-          <div class="form-text">Duz metin yazin; satir sonlari magazada korunur.</div>
+        <div class="lg-field">
+          <label class="lg-label">İçerik</label>
+          <textarea name="content" rows="24" class="lg-input" style="resize:vertical; min-height:480px;">{{ page.content }}</textarea>
+          <span class="lg-help">Düz metin yazın; satır sonları mağazada korunur.</span>
         </div>
 
-        <div class="row g-3 align-items-center mb-3">
-          <div class="col-auto">
-            <label class="form-label small mb-0">Sira</label>
-            <input name="sort_order" type="number" class="form-control" style="max-width:120px" value="{{ page.sort_order }}">
+        <div class="adash-form-row" style="grid-template-columns:160px 1fr; align-items:end;">
+          <div class="lg-field">
+            <label class="lg-label">Sıra</label>
+            <input name="sort_order" type="number" class="lg-input" value="{{ page.sort_order }}">
           </div>
-          <div class="col-auto pt-3">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" name="is_active" id="edit_active" {% if page.is_active %}checked{% endif %}>
-              <label class="form-check-label small" for="edit_active">Yayinda (footer'da goster)</label>
-            </div>
-          </div>
+          <label class="adash-toggle" style="padding-bottom:9px;">
+            <span class="adash-switch">
+              <input type="checkbox" name="is_active" id="edit_active" {% if page.is_active %}checked{% endif %}>
+              <span class="adash-switch-track"></span>
+            </span>
+            <span class="adash-toggle-label">Yayında (footer'da göster)</span>
+          </label>
         </div>
 
         {% if is_system %}
-          <p class="text-muted small"><i class="bi bi-info-circle"></i> Bu varsayilan bir sayfadir; baglantisi (/sayfa/{{ page.slug }}) sabittir ve sayfa silinemez.</p>
+        <div class="lg-card" style="padding:12px 16px; display:flex; gap:10px; align-items:flex-start; background:var(--lg-hover);">
+          <i class="bi bi-lock" style="color:var(--lg-text-2); font-size:16px; margin-top:1px;"></i>
+          <p style="margin:0; font-size:13px; color:var(--lg-text-2);">
+            Bu varsayılan bir sistem sayfasıdır; bağlantısı <span class="lg-code">/sayfa/{{ page.slug }}</span>
+            sabittir ve sayfa silinemez.
+          </p>
+        </div>
         {% endif %}
+      </div>
+    </div>
 
-        <button class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
-      </form>
-    </div></div>
-  </div>
+    <div class="adash-form-actions" style="margin-top:20px;">
+      <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-save"></i> Kaydet</button>
+      <a href="/admin/site-yonetimi" class="lg-btn lg-btn--ghost">İptal</a>
+    </div>
+  </form>
 </div>
 {% endblock %}

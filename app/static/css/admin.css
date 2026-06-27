@@ -332,6 +332,15 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 .adash .adash-act--icon { padding: 0; width: 34px; justify-content: center; }
 .adash form.d-inline { display: inline-flex; margin: 0; }
 
+/* Birlesik aksiyon seridi (onizle | duzenle | sil) */
+.adash .adash-act-strip {
+  display: inline-flex; align-items: stretch; flex: none;
+  border: 1px solid var(--lg-border); border-radius: var(--lg-radius-md);
+  overflow: hidden; background: var(--lg-surface);
+}
+.adash .adash-act-strip > *:not(:first-child) { border-left: 1px solid var(--lg-border); }
+.adash .adash-act-strip .adash-act { border: none; border-radius: 0; height: 34px; }
+
 /* --- Toggle switch (aktif/pasif) --- */
 .adash .adash-switch { position: relative; display: inline-flex; align-items: center; width: 44px; height: 24px; cursor: pointer; flex: none; }
 .adash .adash-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -370,4 +379,126 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
   .adash .lg-actions .lg-btn { flex: 1; }
   .adash .lg-table-wrap { overflow-x: auto; }
   .adash .lg-table { min-width: 720px; }
+}
+
+/* --- Dashboard: istatistik kartları --- */
+.adash .adash-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.adash .adash-stat {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--lg-surface); border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-md); padding: 20px; box-shadow: var(--lg-shadow);
+}
+.adash .adash-stat-label { font-size: 13px; font-weight: 500; color: var(--lg-text-2); }
+.adash .adash-stat-value { font-size: 30px; font-weight: 700; line-height: 1.15; color: var(--lg-text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.adash .adash-stat-icon {
+  flex: none; width: 44px; height: 44px; border-radius: 9999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--sem-bg); color: var(--sem-text); font-size: 20px;
+}
+
+/* --- Dashboard: alt paneller (Son Siparişler / Düşük Stok) --- */
+.adash .adash-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 20px; align-items: start; }
+.adash .adash-panel { background: var(--lg-surface); border: 1px solid var(--lg-border); border-radius: var(--lg-radius-lg); box-shadow: var(--lg-shadow); padding: 20px; }
+.adash .adash-panel-title { font-size: 16px; font-weight: 600; color: var(--lg-text); margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+.adash .adash-panel .lg-table-wrap { border: none; border-radius: 0; box-shadow: none; }
+.adash .adash-panel .lg-table thead th { background: transparent; padding: 10px 12px; }
+.adash .adash-panel .lg-table tbody td { padding: 10px 12px; }
+.adash .adash-panel .lg-table a { color: var(--lg-accent); text-decoration: none; font-weight: 500; }
+.adash .adash-panel .lg-table a:hover { text-decoration: underline; }
+
+/* --- Dashboard: düşük stok listesi --- */
+.adash .adash-list { display: flex; flex-direction: column; }
+.adash .adash-list-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 4px; border-bottom: 1px solid var(--lg-border-subtle); transition: background .15s;
+}
+.adash .adash-list-row:last-child { border-bottom: none; }
+.adash .adash-list-row:hover { background: var(--lg-hover); }
+.adash .adash-list-row a { color: var(--lg-text); text-decoration: none; font-weight: 500; }
+.adash .adash-list-row a:hover { color: var(--lg-accent); }
+
+/* --- Modern form yapısı (panel içi) --- */
+.adash .adash-form { display: grid; gap: 18px; }
+.adash .adash-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.adash .adash-form-row--tight { gap: 12px; }
+.adash .lg-field .lg-help { font-size: 12px; color: var(--lg-muted); margin-top: 2px; }
+.adash .lg-textarea {
+  width: 100%; padding: 10px 12px; font-size: 14px; color: var(--lg-text);
+  background: var(--lg-surface); border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-md); resize: vertical; min-height: 96px; font-family: inherit;
+}
+.adash .lg-textarea:focus { outline: none; border-color: var(--lg-accent); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.adash .lg-input--sm, .adash .lg-select--sm { padding: 7px 10px; font-size: 13px; }
+
+/* Etiketli toggle (Aktif vb.) — switch + metin */
+.adash .adash-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.adash .adash-toggle .adash-toggle-label { font-size: 14px; font-weight: 500; color: var(--lg-text-2); }
+
+/* Form alt aksiyon çubuğu */
+.adash .adash-form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.adash .adash-form-actions--sticky {
+  position: sticky; bottom: 0; margin-top: 8px; padding: 16px 0 4px;
+  background: linear-gradient(to top, var(--lg-bg) 70%, transparent);
+}
+
+/* İnce ayraç / bölüm başlığı (panel içi) */
+.adash .adash-divider { height: 1px; background: var(--lg-border-subtle); border: none; margin: 4px 0; }
+.adash .adash-subhead { font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--lg-muted); margin: 0 0 2px; }
+
+/* Geri linki */
+.adash .adash-back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--lg-text-2); text-decoration: none; }
+.adash .adash-back:hover { color: var(--lg-accent); }
+
+/* Renkli değer rozeti (varyant değerleri önizlemesi) */
+.adash .adash-vchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 13px; font-weight: 500; color: var(--lg-text); background: var(--lg-hover); border: 1px solid var(--lg-border); border-radius: 999px; }
+
+/* Kombinasyon etiketi (ürün varyantları tablosu) */
+.adash .adash-combo { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* Renk seçici input */
+.adash .lg-color { width: 100%; height: 42px; padding: 4px; background: var(--lg-surface); border: 1px solid var(--lg-border); border-radius: var(--lg-radius-md); cursor: pointer; }
+.adash .lg-color::-webkit-color-swatch-wrapper { padding: 0; }
+.adash .lg-color::-webkit-color-swatch { border: none; border-radius: 6px; }
+
+/* Canlı önizleme alanı */
+.adash .adash-preview-stage {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 120px; background: var(--lg-hover); border: 1px dashed var(--lg-border);
+  border-radius: var(--lg-radius-md); padding: 24px;
+}
+.adash .adash-preview-stage .badge { font-size: 15px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; }
+
+/* Görsel yükleme alanı (sürükle-bırak) */
+.adash .adash-drop {
+  position: relative; text-align: center;
+  border: 1.5px dashed var(--lg-border); border-radius: var(--lg-radius-md);
+  background: var(--lg-hover); padding: 28px 20px;
+  transition: border-color .15s ease, background .15s ease;
+}
+.adash .adash-drop.is-dragover { border-color: var(--lg-accent); background: #EFF4FF; }
+/* Şeffaf kaplama input: tüm alan tıklanabilir + tarayıcı doğal sürükle-bırak */
+.adash .adash-drop-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.adash .adash-drop-icon { display: block; font-size: 30px; color: var(--lg-muted); }
+.adash .adash-drop-title { font-size: 14px; font-weight: 600; color: var(--lg-text); margin: 10px 0 12px; }
+.adash .adash-drop-btn {
+  display: inline-flex; align-items: center; gap: 7px; pointer-events: none;
+  background: var(--lg-text); color: #fff; border: none; border-radius: var(--lg-radius-sm);
+  padding: 9px 18px; font-size: 13px; font-weight: 600; transition: background .15s ease;
+}
+.adash .adash-drop:hover .adash-drop-btn { background: #1E293B; }
+.adash .adash-drop-help { font-size: 12px; color: var(--lg-muted); margin-top: 12px; }
+.adash .adash-drop-previews { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; position: relative; pointer-events: none; }
+.adash .adash-drop-previews:empty { display: none; }
+.adash .adash-drop-previews img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--lg-radius-sm); border: 1px solid var(--lg-border); background: #fff; }
+
+/* Yüklü görsel önizleme satırı */
+.adash .adash-img-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; background: var(--lg-hover); border: 1px solid var(--lg-border-subtle); border-radius: var(--lg-radius-md); }
+.adash .adash-img-row img { height: 48px; width: auto; max-width: 120px; object-fit: contain; background: #fff; border: 1px solid var(--lg-border); border-radius: var(--lg-radius-sm); padding: 2px; }
+
+@media (max-width: 1100px) {
+  .adash .adash-stats { grid-template-columns: repeat(2, 1fr); }
+  .adash .adash-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .adash .adash-stats { grid-template-columns: 1fr; }
 }

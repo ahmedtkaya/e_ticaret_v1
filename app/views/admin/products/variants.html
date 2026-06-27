@@ -2,89 +2,113 @@
 {% block title %}{{ product.name }} | Varyantlar{% endblock %}
 {% block heading %}Varyantlar: {{ product.name }}{% endblock %}
 {% block content %}
-
-<a href="/admin/urunler/{{ product.id }}/duzenle" class="btn btn-sm btn-outline-secondary mb-3">
-  <i class="bi bi-arrow-left"></i> Urune Don
-</a>
-
-<p class="text-muted">
-  Temel urun fiyati: <strong>{{ product.price | price }}</strong>.
-  Bir varyantin satis fiyati = temel fiyat + fiyat farki.
-</p>
-
-{% if not attributes %}
-  <div class="alert alert-warning">
-    Once <a href="/admin/varyantlar">Varyantlar</a> bolumunden en az bir varyant tipi ve degeri tanimlayin.
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <a href="/admin/urunler/{{ product.id }}/duzenle" class="adash-back mb-2"><i class="bi bi-arrow-left"></i> Ürüne Dön</a>
+      <h1 class="adash-title">{{ product.name }}</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <a href="/admin/urunler" style="color:inherit;text-decoration:none;">Ürünler</a><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Varyantlar</span>
+      </nav>
+    </div>
+    <div class="adash-header-actions">
+      <span class="lg-badge lg-sem--info" style="font-size:13px;">Temel fiyat: {{ product.price | price }}</span>
+    </div>
   </div>
-{% else %}
 
-<div class="card border-0 shadow-sm mb-4">
-  <div class="card-body">
-    <h6 class="card-title mb-3">Yeni Varyant Ekle</h6>
-    <form method="post" action="/admin/urunler/{{ product.id }}/varyantlar/ekle" class="row g-3 align-items-end">
+  {% if not attributes %}
+  <div class="lg-card" style="padding:18px; display:flex; gap:12px; align-items:flex-start;">
+    <i class="bi bi-exclamation-triangle" style="color:#A16207; font-size:20px;"></i>
+    <div style="font-size:14px; color:var(--lg-text-2);">
+      Önce <a href="/admin/varyantlar" style="color:var(--lg-accent);">Varyantlar</a> bölümünden en az bir
+      varyant tipi ve değeri tanımlayın. Bir varyantın satış fiyatı = <strong>temel fiyat + fiyat farkı</strong>.
+    </div>
+  </div>
+  {% else %}
+
+  <div class="adash-panel" style="margin-bottom:20px;">
+    <h2 class="adash-panel-title"><i class="bi bi-plus-circle"></i> Yeni Varyant Ekle</h2>
+    <form method="post" action="/admin/urunler/{{ product.id }}/varyantlar/ekle" class="adash-form">
       {{ csrf_input() }}
-      {% for a in attributes %}
-      <div class="col-md-3">
-        <label class="form-label">{{ a.name }}</label>
-        <select name="value_ids" class="form-select">
-          <option value="">— Yok —</option>
-          {% for v in a.values %}{% if v.is_active %}<option value="{{ v.id }}">{{ v.value }}</option>{% endif %}{% endfor %}
-        </select>
+      <div class="adash-form-row">
+        {% for a in attributes %}
+        <div class="lg-field">
+          <label class="lg-label">{{ a.name }}</label>
+          <select name="value_ids" class="lg-select">
+            <option value="">— Yok —</option>
+            {% for v in a.values %}{% if v.is_active %}<option value="{{ v.id }}">{{ v.value }}</option>{% endif %}{% endfor %}
+          </select>
+        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
-      <div class="col-md-2">
-        <label class="form-label">Stok</label>
-        <input name="stock" type="number" min="0" class="form-control" value="0">
+      <div class="adash-form-row">
+        <div class="lg-field">
+          <label class="lg-label">Stok</label>
+          <input name="stock" type="number" min="0" class="lg-input" value="0">
+        </div>
+        <div class="lg-field">
+          <label class="lg-label">Fiyat Farkı (TL)</label>
+          <input name="price_diff" type="number" step="0.01" class="lg-input" value="0">
+        </div>
+        <div class="lg-field">
+          <label class="lg-label">SKU</label>
+          <input name="sku" class="lg-input" placeholder="opsiyonel">
+        </div>
+        <div class="lg-field" style="justify-content:flex-end;">
+          <button class="lg-btn lg-btn--primary"><i class="bi bi-plus-lg"></i> Ekle</button>
+        </div>
       </div>
-      <div class="col-md-2">
-        <label class="form-label">Fiyat Farki (TL)</label>
-        <input name="price_diff" type="number" step="0.01" class="form-control" value="0">
-      </div>
-      <div class="col-md-2">
-        <label class="form-label">SKU</label>
-        <input name="sku" class="form-control" placeholder="opsiyonel">
-      </div>
-      <div class="col-md-2">
-        <button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Ekle</button>
-      </div>
+      <p class="lg-help" style="margin:0;">Her tipten en fazla bir değer seçin. Boş bıraktıklarınız yok sayılır.</p>
     </form>
-    <small class="text-muted">Her tipten en fazla bir deger secin. Bos biraktiklariniz yok sayilir.</small>
   </div>
-</div>
 
-<div class="card border-0 shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr><th>Kombinasyon</th><th style="width:110px">SKU</th><th style="width:140px">Fiyat Farki</th><th style="width:110px">Stok</th><th style="width:90px">Aktif</th><th class="text-end" style="width:120px">Islemler</th></tr>
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Kombinasyon</th>
+          <th style="width:130px">SKU</th>
+          <th style="width:150px">Fiyat Farkı</th>
+          <th style="width:110px">Stok</th>
+          <th style="width:80px">Aktif</th>
+          <th style="width:110px">İşlemler</th>
+        </tr>
       </thead>
       <tbody>
         {% for v in variants %}
         {# HTML5 form= attribute: alanlar farkli td'lerde ama tek forma baglanir. #}
         <tr>
-          <td class="fw-semibold">{{ v.label or '—' }}</td>
-          <td><input form="vf-{{ v.id }}" name="sku" class="form-control form-control-sm" value="{{ v.sku or '' }}"></td>
-          <td><input form="vf-{{ v.id }}" name="price_diff" type="number" step="0.01" class="form-control form-control-sm" value="{{ v.price_diff }}"></td>
-          <td><input form="vf-{{ v.id }}" name="stock" type="number" min="0" class="form-control form-control-sm" value="{{ v.stock }}"></td>
-          <td class="text-center">
-            <input form="vf-{{ v.id }}" type="checkbox" class="form-check-input" name="is_active" value="true" {% if v.is_active %}checked{% endif %}>
+          <td>
+            {% if v.label %}<span class="adash-vchip">{{ v.label }}</span>{% else %}<span class="lg-muted">—</span>{% endif %}
           </td>
-          <td class="text-end">
-            <form id="vf-{{ v.id }}" method="post" action="/admin/urunler/{{ product.id }}/varyantlar/{{ v.id }}/duzenle" class="d-inline">{{ csrf_input() }}</form>
-            <button form="vf-{{ v.id }}" class="btn btn-sm btn-outline-primary" title="Kaydet"><i class="bi bi-save"></i></button>
-            <form method="post" action="/admin/urunler/{{ product.id }}/varyantlar/{{ v.id }}/sil" class="d-inline" data-confirm="Varyant pasiflestirilsin mi?">
-              {{ csrf_input() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-            </form>
+          <td><input form="vf-{{ v.id }}" name="sku" class="lg-input lg-input--sm" value="{{ v.sku or '' }}"></td>
+          <td><input form="vf-{{ v.id }}" name="price_diff" type="number" step="0.01" class="lg-input lg-input--sm" value="{{ v.price_diff }}"></td>
+          <td><input form="vf-{{ v.id }}" name="stock" type="number" min="0" class="lg-input lg-input--sm" value="{{ v.stock }}"></td>
+          <td>
+            <label class="adash-switch" title="Aktif/Pasif">
+              <input form="vf-{{ v.id }}" type="checkbox" name="is_active" value="true" {% if v.is_active %}checked{% endif %}>
+              <span class="adash-switch-track"></span>
+            </label>
+          </td>
+          <td>
+            <div class="adash-actions">
+              <form id="vf-{{ v.id }}" method="post" action="/admin/urunler/{{ product.id }}/varyantlar/{{ v.id }}/duzenle" class="d-inline">{{ csrf_input() }}</form>
+              <button form="vf-{{ v.id }}" class="adash-act adash-act--edit adash-act--icon" title="Kaydet"><i class="bi bi-check-lg"></i></button>
+              <form method="post" action="/admin/urunler/{{ product.id }}/varyantlar/{{ v.id }}/sil" class="d-inline" data-confirm="Varyant pasiflestirilsin mi?">
+                {{ csrf_input() }}<button class="adash-act adash-act--del adash-act--icon" title="Sil"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-4">Bu urunde henuz varyant yok.</td></tr>
+        <tr><td colspan="6"><div class="lg-empty"><i class="bi bi-palette2"></i> Bu üründe henüz varyant yok.</div></td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+
+  {% endif %}
 </div>
-
-{% endif %}
-
 {% endblock %}

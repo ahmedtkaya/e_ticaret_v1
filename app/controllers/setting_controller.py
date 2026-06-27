@@ -7,6 +7,7 @@ maskelenir. base_url IYZICO_ENV'e gore varsayilandir, ayar varsa ezer.
 from __future__ import annotations
 
 import re
+from decimal import Decimal, InvalidOperation
 
 from fastapi import UploadFile
 from sqlalchemy import select
@@ -25,6 +26,10 @@ IYZICO_KEYS = {
     "iyzico_base_url": {"label": "iyzico Base URL (opsiyonel)", "secret": False},
     "iyzico_callback_url": {"label": "Callback URL (HTTPS)", "secret": False},
 }
+
+# Ciro hedefi (dashboard ilerleme karti). Non-secret; settings tablosunda saklanir.
+REVENUE_GOAL_KEY = "revenue_goal"
+REVENUE_GOAL_DEFAULT = Decimal("4000000")
 
 # Site logo ayar anahtarlari (non-secret; settings tablosunda saklanir).
 # 'header' ve 'footer' iki ayri slot; footer bos ise storefront header'a duser.
@@ -124,6 +129,25 @@ async def set_value(
             )
         )
     await db.commit()
+
+
+async def get_revenue_goal(db: AsyncSession) -> Decimal:
+    """Ciro hedefini Decimal olarak dondurur; ayar yok/gecersizse varsayilan."""
+    value = await get_value(db, REVENUE_GOAL_KEY)
+    if not value:
+        return REVENUE_GOAL_DEFAULT
+    try:
+        goal = Decimal(value)
+    except (InvalidOperation, ValueError):
+        return REVENUE_GOAL_DEFAULT
+    return goal if goal > 0 else REVENUE_GOAL_DEFAULT
+
+
+async def set_revenue_goal(
+    db: AsyncSession, goal: Decimal, *, user: User | None = None
+) -> None:
+    """Ciro hedefini kaydeder (non-secret). Pozitif olmali."""
+    await set_value(db, REVENUE_GOAL_KEY, str(goal), is_secret=False, user=user)
 
 
 async def get_iyzico_config(db: AsyncSession) -> dict:

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.controllers import setting_controller
 from app.core.exceptions import AppError, NotFoundError
 from app.models.order import Order, OrderStatus
 from app.models.product import Product
@@ -62,10 +63,24 @@ async def dashboard_stats(db: AsyncSession) -> dict:
         ).scalars().all()
     )
 
+    revenue_dec = Decimal(revenue or 0)
+    # Ciro hedefi ilerlemesi: kalan tutar + yuzde (en fazla %100). Hedef admin
+    # ayarlarindan gelir (yoksa varsayilan).
+    revenue_goal = await setting_controller.get_revenue_goal(db)
+    revenue_remaining = max(Decimal(0), revenue_goal - revenue_dec)
+    revenue_progress = (
+        round(min(Decimal(100), revenue_dec / revenue_goal * 100), 1)
+        if revenue_goal > 0
+        else Decimal(0)
+    )
+
     return {
         "total_orders": total_orders,
         "pending_orders": pending_orders,
-        "revenue": Decimal(revenue or 0),
+        "revenue": revenue_dec,
+        "revenue_goal": revenue_goal,
+        "revenue_remaining": revenue_remaining,
+        "revenue_progress": float(revenue_progress),
         "total_products": total_products,
         "total_users": total_users,
         "low_stock": low_stock,

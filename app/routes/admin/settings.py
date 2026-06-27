@@ -5,6 +5,8 @@ deger korunur (maskeli alan tekrar kaydedilmez).
 """
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
+
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +31,7 @@ async def settings_page(request: Request, db: AsyncSession = Depends(get_db)):
     # (admin'de varsayilan) template'e farkli isimle gecilir, yoksa ezilir.
     announcement = await setting_controller.get_announcement(db)
     search_button = await setting_controller.get_search_button(db)
+    revenue_goal = await setting_controller.get_revenue_goal(db)
     return templates.TemplateResponse(
         request,
         "admin/settings.html",
@@ -38,6 +41,7 @@ async def settings_page(request: Request, db: AsyncSession = Depends(get_db)):
             "logos": logos,
             "announcement_settings": announcement,
             "search_button_settings": search_button,
+            "revenue_goal": revenue_goal,
             "iyzico_env": app_settings.IYZICO_ENV,
             "default_base_url": app_settings.iyzico_base_url,
         },
@@ -95,6 +99,34 @@ async def save_announcement(
     await audit_controller.log(db, admin, "settings.announcement.update", "settings")
     return RedirectResponse(
         "/admin/ayarlar?ok=Duyuru seridi kaydedildi", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@router.post("/ciro-hedefi")
+async def save_revenue_goal(
+    request: Request,
+    revenue_goal: str = Form(""),
+    _: None = Depends(verify_csrf),
+    admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    # type="number" alani nokta ondalik gonderir; virgul de tolere edilir.
+    raw = (revenue_goal or "").strip().replace(" ", "").replace(",", ".")
+    try:
+        goal = Decimal(raw)
+    except (InvalidOperation, ValueError):
+        return RedirectResponse(
+            "/admin/ayarlar?err=Gecersiz hedef tutari", status_code=status.HTTP_303_SEE_OTHER
+        )
+    if goal <= 0:
+        return RedirectResponse(
+            "/admin/ayarlar?err=Hedef tutari sifirdan buyuk olmali",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    await setting_controller.set_revenue_goal(db, goal, user=admin)
+    await audit_controller.log(db, admin, "settings.revenue_goal.update", "settings")
+    return RedirectResponse(
+        "/admin/ayarlar?ok=Ciro hedefi kaydedildi", status_code=status.HTTP_303_SEE_OTHER
     )
 
 

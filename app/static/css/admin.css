@@ -1,23 +1,56 @@
 .admin-body { background: #f1f3f6; }
 .admin-sidebar {
   width: 240px; min-height: 100vh; position: sticky; top: 0;
+  flex: none; transition: width .2s ease;
 }
-.admin-nav { color: #cbd3da !important; border-radius: .375rem; }
+.admin-nav { color: #cbd3da !important; border-radius: .375rem; white-space: nowrap; overflow: hidden; }
 .admin-nav:hover { background: rgba(255,255,255,.08); color: #fff !important; }
 .admin-nav.active { background: var(--bs-primary, #0d6efd); color: #fff !important; }
 .admin-main { min-width: 0; }
 .admin-topbar { position: sticky; top: 0; z-index: 10; }
+
+/* Sidebar daraltma/acma butonu */
+.admin-sidebar-toggle {
+  border: 1px solid #dee2e6; color: #495057; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; padding: 0; font-size: 1.15rem; flex: none;
+}
+.admin-sidebar-toggle:hover { background: #f1f3f6; color: #0d6efd; }
+
+/* Mobil drawer icin arka plan karartmasi (varsayilan gizli) */
+.admin-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 1029;
+  background: rgba(0,0,0,.45);
+}
+
+/* ---- Masaustu: daraltilmis (icon-only) durum ---- */
+@media (min-width: 769px) {
+  html.admin-sidebar-collapsed .admin-sidebar { width: 72px; }
+  html.admin-sidebar-collapsed .admin-sidebar .admin-nav-label,
+  html.admin-sidebar-collapsed .admin-sidebar .admin-nav-section { display: none; }
+  html.admin-sidebar-collapsed .admin-sidebar .admin-nav,
+  html.admin-sidebar-collapsed .admin-sidebar .admin-brand { text-align: center; }
+  html.admin-sidebar-collapsed .admin-sidebar .admin-nav i,
+  html.admin-sidebar-collapsed .admin-sidebar .admin-brand i { margin: 0; font-size: 1.15rem; }
+  html.admin-sidebar-collapsed .admin-sidebar .admin-logout button .admin-nav-label { display: none; }
+}
+
+/* ---- Mobil: off-canvas drawer ---- */
+@media (max-width: 768px) {
+  .admin-sidebar {
+    position: fixed; top: 0; left: 0; z-index: 1030; height: 100vh;
+    transform: translateX(-100%); transition: transform .2s ease;
+    overflow-y: auto;
+  }
+  html.admin-sidebar-open .admin-sidebar { transform: translateX(0); }
+  html.admin-sidebar-open .admin-backdrop { display: block; }
+}
 .stat-card { border: none; border-left: 4px solid var(--bs-primary, #0d6efd); }
 /* Tiklanabilir istatistik kartlari (denetim kayitlari ekrani) */
 a.stat-card { color: inherit; transition: transform .12s ease, box-shadow .12s ease; }
 a.stat-card:hover { transform: translateY(-2px); box-shadow: 0 .4rem 1rem rgba(0,0,0,.1) !important; }
 a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 .table-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: .25rem; }
-
-@media (max-width: 768px) {
-  .admin-sidebar { width: 64px; }
-  .admin-sidebar .admin-nav span, .admin-sidebar .fw-bold span { display: none; }
-}
 
 /* ============================================================
    Denetim Kayıtları (Logs Dashboard) — light tema tasarım sistemi
@@ -381,19 +414,32 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
   .adash .lg-table { min-width: 720px; }
 }
 
-/* --- Dashboard: istatistik kartları --- */
-.adash .adash-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+/* --- Dashboard: istatistik kartları (tek satır şerit) --- */
+.adash .adash-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
 .adash .adash-stat {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: var(--lg-surface); border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-md); padding: 20px; box-shadow: var(--lg-shadow);
+  border-radius: var(--lg-radius-md); padding: 14px 16px; box-shadow: var(--lg-shadow);
+  min-width: 0;
 }
-.adash .adash-stat-label { font-size: 13px; font-weight: 500; color: var(--lg-text-2); }
-.adash .adash-stat-value { font-size: 30px; font-weight: 700; line-height: 1.15; color: var(--lg-text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.adash .adash-stat > div { min-width: 0; }
+.adash .adash-stat-label { font-size: 12px; font-weight: 500; color: var(--lg-text-2); }
+.adash .adash-stat-value { font-size: 19px; font-weight: 700; line-height: 1.2; color: var(--lg-text); margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adash .adash-stat-icon {
-  flex: none; width: 44px; height: 44px; border-radius: 9999px;
+  flex: none; width: 36px; height: 36px; border-radius: 9999px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--sem-bg); color: var(--sem-text); font-size: 20px;
+  background: var(--sem-bg); color: var(--sem-text); font-size: 16px;
+}
+
+/* --- Dashboard: ciro hedefi ilerleme kartı (stat-card boyutunda) --- */
+.adash .adash-stat-sub { font-size: 11px; font-weight: 500; color: var(--lg-text-2); margin-top: 4px; white-space: nowrap; }
+.adash .adash-goal-gauge { position: relative; flex: none; width: 44px; height: 44px; }
+.adash .adash-goal-gauge svg { width: 44px; height: 44px; display: block; }
+.adash .adash-goal-track { fill: none; stroke: var(--lg-border); stroke-width: 12; }
+.adash .adash-goal-bar { fill: none; stroke: var(--lg-accent); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.adash .adash-goal-pct {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: var(--lg-text); font-variant-numeric: tabular-nums;
 }
 
 /* --- Dashboard: alt paneller (Son Siparişler / Düşük Stok) --- */
@@ -503,10 +549,15 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 /* Iletisim: gelen kutusu kolonu daha dar */
 .adash .adash-grid--contact { grid-template-columns: 8fr 2fr; }
 
+@media (max-width: 1200px) {
+  .adash .adash-stats { grid-template-columns: repeat(3, 1fr); }
+}
 @media (max-width: 1100px) {
-  .adash .adash-stats { grid-template-columns: repeat(2, 1fr); }
   .adash .adash-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
+  .adash .adash-stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
   .adash .adash-stats { grid-template-columns: 1fr; }
 }

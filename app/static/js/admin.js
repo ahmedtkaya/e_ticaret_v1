@@ -83,4 +83,39 @@
   } else {
     initDropzones();
   }
+
+  // Sol menu ac/kapat: masaustunde daraltir (icon-only) ve localStorage'a yazar;
+  // mobilde off-canvas drawer'i acar/kapatir (durum saklanmaz). Esik: 768px (CSS ile uyumlu).
+  function isMobile() { return window.innerWidth <= 768; }
+
+  function toggleSidebar() {
+    const root = document.documentElement;
+    if (isMobile()) {
+      root.classList.toggle("admin-sidebar-open");
+    } else {
+      const collapsed = root.classList.toggle("admin-sidebar-collapsed");
+      try { localStorage.setItem("adminSidebarCollapsed", collapsed ? "1" : "0"); } catch (e) {}
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    if (ev.target.closest("[data-sidebar-toggle]")) {
+      toggleSidebar();
+      return;
+    }
+    // Mobil: arka plana veya bir menu linkine tiklayinca drawer'i kapat.
+    if (
+      document.documentElement.classList.contains("admin-sidebar-open") &&
+      (ev.target.closest("[data-sidebar-backdrop]") || ev.target.closest(".admin-sidebar .admin-nav"))
+    ) {
+      document.documentElement.classList.remove("admin-sidebar-open");
+    }
+  });
+
+  // Masaustune gecince acik kalmis mobil drawer'i temizle.
+  window.addEventListener("resize", function () {
+    if (!isMobile()) {
+      document.documentElement.classList.remove("admin-sidebar-open");
+    }
+  });
 })();

@@ -22,6 +22,7 @@
     </div>
   </div>
 
+  {% set goal_circ = 339.292 %}
   <div class="adash-stats">
     <div class="adash-stat lg-sem--primary">
       <div>
@@ -29,6 +30,23 @@
         <div class="adash-stat-value">{{ stats.revenue | price }}</div>
       </div>
       <span class="adash-stat-icon"><i class="bi bi-cash-coin"></i></span>
+    </div>
+    <div class="adash-stat adash-stat--goal lg-sem--primary">
+      <div>
+        <div class="adash-stat-label">Hedefe Kalan</div>
+        <div class="adash-stat-value">{{ stats.revenue_remaining | price }}</div>
+        <div class="adash-stat-sub">Hedef: {{ stats.revenue_goal | price }}</div>
+      </div>
+      <span class="adash-goal-gauge">
+        <svg viewBox="0 0 120 120">
+          <circle class="adash-goal-track" cx="60" cy="60" r="54"></circle>
+          <circle class="adash-goal-bar" cx="60" cy="60" r="54"
+                  stroke-dasharray="{{ goal_circ }}"
+                  stroke-dashoffset="{{ (goal_circ * (1 - stats.revenue_progress / 100)) | round(2) }}"
+                  transform="rotate(-90 60 60)"></circle>
+        </svg>
+        <span class="adash-goal-pct">{{ '%.1f'|format(stats.revenue_progress) }}%</span>
+      </span>
     </div>
     <div class="adash-stat lg-sem--success">
       <div>

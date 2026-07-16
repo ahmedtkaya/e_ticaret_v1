@@ -18,6 +18,9 @@ email-validator==2.2.0
 # --- Templating ---
 jinja2==3.1.5
 
+# --- HTML sanitize (blog zengin metin govdesi) ---
+bleach==6.2.0
+
 # --- Security ---
 bcrypt==4.2.1
 pyjwt==2.10.1

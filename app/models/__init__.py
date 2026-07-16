@@ -32,6 +32,8 @@ from app.models.menu_item import MenuItem
 from app.models.footer_menu_item import FooterMenuItem
 from app.models.contact_message import ContactMessage
 from app.models.audit_log import AuditLog
+from app.models.blog_category import BlogCategory
+from app.models.blog_post import BlogPost
 
 __all__ = [
     "Base",
@@ -66,4 +68,6 @@ __all__ = [
     "FooterMenuItem",
     "ContactMessage",
     "AuditLog",
+    "BlogCategory",
+    "BlogPost",
 ]

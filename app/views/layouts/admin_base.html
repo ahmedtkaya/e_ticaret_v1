@@ -37,6 +37,8 @@
       <a class="nav-link admin-nav {% if path.startswith('/admin/icerik') %}active{% endif %}" href="/admin/icerik" title="Icerik"><i class="bi bi-images"></i> <span class="admin-nav-label">Icerik</span></a>
 
       <div class="admin-nav-section text-uppercase text-secondary small fw-bold mt-3 mb-1 px-2" style="letter-spacing:.05em">Site Yonetimi</div>
+      <a class="nav-link admin-nav {% if path.startswith('/admin/blog-kategorileri') %}active{% endif %}" href="/admin/blog-kategorileri" title="Blog Kategorileri"><i class="bi bi-folder"></i> <span class="admin-nav-label">Blog Kategorileri</span></a>
+      <a class="nav-link admin-nav {% if path.startswith('/admin/blog') and not path.startswith('/admin/blog-kategorileri') %}active{% endif %}" href="/admin/blog" title="Blog"><i class="bi bi-journal-text"></i> <span class="admin-nav-label">Blog</span></a>
       <a class="nav-link admin-nav {% if path.startswith('/admin/site-yonetimi') %}active{% endif %}" href="/admin/site-yonetimi" title="Sayfalar"><i class="bi bi-file-earmark-text"></i> <span class="admin-nav-label">Sayfalar</span></a>
       <a class="nav-link admin-nav {% if path.startswith('/admin/header') %}active{% endif %}" href="/admin/header" title="Header"><i class="bi bi-menu-button-wide"></i> <span class="admin-nav-label">Header</span></a>
       <a class="nav-link admin-nav {% if path.startswith('/admin/footer') %}active{% endif %}" href="/admin/footer" title="Footer"><i class="bi bi-layout-text-window-reverse"></i> <span class="admin-nav-label">Footer</span></a>

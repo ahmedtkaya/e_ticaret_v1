@@ -47,6 +47,9 @@
             {% if i.link_type == 'category' %}
               <span class="lg-badge lg-sem--info"><i class="bi bi-tag"></i> Kategori</span>
               {{ cats[i.category_id].name if i.category_id and cats.get(i.category_id) else '—' }}
+            {% elif i.link_type == 'blog' %}
+              <span class="lg-badge lg-sem--success"><i class="bi bi-journal-text"></i> Blog</span>
+              /blog
             {% else %}
               <span class="lg-badge lg-sem--warning"><i class="bi bi-file-earmark-text"></i> Sayfa</span>
               {{ pages[i.page_id].title if i.page_id and pages.get(i.page_id) else '—' }}

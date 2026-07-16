@@ -34,7 +34,9 @@
           <select name="link_type" id="link_type" class="lg-select">
             <option value="category" {% if item and item.link_type == 'category' %}selected{% endif %}>Kategori</option>
             <option value="page" {% if item and item.link_type == 'page' %}selected{% endif %}>Statik Sayfa</option>
+            <option value="blog" {% if item and item.link_type == 'blog' %}selected{% endif %}>Blog (yazı listesi)</option>
           </select>
+          <span class="lg-help">"Blog" seçilirse öğe /blog sayfasına bağlanır; ayrıca hedef seçmenize gerek yoktur.</span>
         </div>
 
         <div class="lg-field" data-link="category">

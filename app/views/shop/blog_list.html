@@ -1,0 +1,59 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}Blog{% endblock %}
+{% block meta_description %}Blog yazilari{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Blog</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-4">Blog</h1>
+
+{% if posts %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+  {% for post in posts %}
+  <div class="col">
+    <article class="card h-100 border-0 shadow-sm">
+      <a href="/blog/{{ post.slug }}" class="text-decoration-none text-reset">
+        {% if post.cover_image %}
+        <img src="{{ post.cover_image }}" alt="{{ post.title }}" class="card-img-top"
+             style="aspect-ratio:16/9;object-fit:cover">
+        {% else %}
+        <div class="card-img-top d-flex align-items-center justify-content-center bg-light text-muted"
+             style="aspect-ratio:16/9"><i class="bi bi-journal-text fs-1"></i></div>
+        {% endif %}
+        <div class="card-body">
+          {% if post.category %}
+          <span class="badge text-bg-secondary mb-2">{{ post.category.name }}</span>
+          {% endif %}
+          <h2 class="h5 card-title">{{ post.title }}</h2>
+          {% if post.excerpt %}
+          <p class="card-text text-muted small">{{ post.excerpt }}</p>
+          {% endif %}
+        </div>
+      </a>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<nav class="mt-4" aria-label="Sayfalar">
+  <ul class="pagination justify-content-center">
+    {% for pno in range(1, pages + 1) %}
+    <li class="page-item {% if pno == page %}active{% endif %}">
+      <a class="page-link" href="?page={{ pno }}">{{ pno }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-journal-text fs-1 d-block mb-2"></i>
+  Henüz blog yazısı yok.
+</div>
+{% endif %}
+{% endblock %}

@@ -104,6 +104,9 @@ def _item_url(item: MenuItem) -> str | None:
         page = item.page
         if page and page.is_active:
             return f"/sayfa/{page.slug}"
+    elif item.link_type == "blog":
+        # Blog listesine sabit link (hedef FK yok).
+        return "/blog"
     return None
 
 

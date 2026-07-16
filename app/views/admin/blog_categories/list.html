@@ -1,0 +1,65 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Blog Kategorileri{% endblock %}
+{% block heading %}Blog Kategorileri{% endblock %}
+{% block content %}
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <h1 class="adash-title">Blog Kategorileri</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Blog Kategorileri</span>
+      </nav>
+    </div>
+    <div class="adash-header-actions">
+      <a href="/admin/blog-kategorileri/yeni" class="lg-btn lg-btn--primary"><i class="bi bi-plus-lg"></i> Yeni Kategori</a>
+    </div>
+  </div>
+
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Ad</th>
+          <th>Slug</th>
+          <th>Sıra</th>
+          <th>Durum</th>
+          <th>İşlemler</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in categories %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td><span class="lg-code">{{ c.slug }}</span></td>
+          <td>{{ c.sort_order }}</td>
+          <td>
+            {% if c.is_active %}<span class="lg-badge lg-sem--success">Aktif</span>
+            {% else %}<span class="lg-badge lg-sem--secondary">Pasif</span>{% endif %}
+          </td>
+          <td>
+            <div class="adash-actions">
+              <a href="/admin/blog-kategorileri/{{ c.id }}/duzenle" class="adash-act adash-act--edit"><i class="bi bi-pencil"></i> Düzenle</a>
+              <form action="/admin/blog-kategorileri/{{ c.id }}/durum" method="post" class="d-inline">
+                {{ csrf_input() }}
+                <label class="adash-switch" title="Aktif/Pasif">
+                  <input type="checkbox" data-autosubmit {% if c.is_active %}checked{% endif %}
+                         aria-label="{{ c.name }} aktif/pasif">
+                  <span class="adash-switch-track"></span>
+                </label>
+              </form>
+              <form action="/admin/blog-kategorileri/{{ c.id }}/sil" method="post" class="d-inline" data-confirm="Kategori pasiflestirilsin mi?">
+                {{ csrf_input() }}
+                <button class="adash-act adash-act--del"><i class="bi bi-trash"></i> Sil</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="lg-empty"><i class="bi bi-folder"></i> Henüz blog kategorisi yok.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

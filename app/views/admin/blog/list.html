@@ -1,0 +1,122 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Blog{% endblock %}
+{% block heading %}Blog{% endblock %}
+{% block content %}
+{# Sayfalama linklerinde aktif filtreyi koruyan querystring #}
+{% set qs = [] %}
+{% if f.q %}{% set _ = qs.append('q=' ~ f.q | urlencode) %}{% endif %}
+{% if f.kategori %}{% set _ = qs.append('kategori=' ~ f.kategori) %}{% endif %}
+{% if f.durum %}{% set _ = qs.append('durum=' ~ f.durum) %}{% endif %}
+{% set filter_qs = qs | join('&') %}
+
+<div class="adash">
+  <div class="adash-header">
+    <div>
+      <h1 class="adash-title">Blog Yazıları</h1>
+      <nav class="adash-crumb">
+        <span>Ana Sayfa</span><i class="bi bi-chevron-right"></i>
+        <span class="adash-crumb-last">Blog</span>
+      </nav>
+    </div>
+    <div class="adash-header-actions">
+      <a href="/admin/blog/yeni" class="lg-btn lg-btn--primary"><i class="bi bi-plus-lg"></i> Yeni Blog</a>
+    </div>
+  </div>
+
+  <form method="get" action="/admin/blog" class="lg-card lg-filterbar">
+    <div class="lg-field lg-field--search">
+      <label class="lg-label" for="f-q">Başlık ara</label>
+      <input type="text" id="f-q" name="q" class="lg-input" placeholder="Başlık ile ara..." value="{{ f.q or '' }}">
+    </div>
+    <div class="lg-field lg-field--sel">
+      <label class="lg-label" for="f-kat">Kategori</label>
+      <select id="f-kat" name="kategori" class="lg-select">
+        <option value="">Tüm Kategoriler</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if f.kategori == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="lg-field lg-field--sel">
+      <label class="lg-label" for="f-durum">Durum</label>
+      <select id="f-durum" name="durum" class="lg-select">
+        <option value="">Tüm Durumlar</option>
+        <option value="aktif" {% if f.durum == 'aktif' %}selected{% endif %}>Aktif</option>
+        <option value="pasif" {% if f.durum == 'pasif' %}selected{% endif %}>Pasif</option>
+      </select>
+    </div>
+    <div class="lg-actions">
+      <button type="submit" class="lg-btn lg-btn--primary"><i class="bi bi-funnel"></i> Filtrele</button>
+      <a href="/admin/blog" class="lg-btn lg-btn--ghost"><i class="bi bi-arrow-clockwise"></i> Temizle</a>
+    </div>
+  </form>
+
+  <div class="lg-table-wrap">
+    <table class="lg-table">
+      <thead>
+        <tr>
+          <th>Başlık</th>
+          <th>Kategori</th>
+          <th>Durum</th>
+          <th>İşlemler</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in result["items"] %}
+        <tr>
+          <td>
+            <div class="adash-product">
+              {% if p.cover_image %}
+                <img src="{{ p.cover_image }}" alt="{{ p.title }}" class="adash-thumb">
+              {% else %}
+                <span class="adash-thumb adash-thumb--ph"><i class="bi bi-journal-text"></i></span>
+              {% endif %}
+              <div>
+                <a href="/blog/{{ p.slug }}" target="_blank" class="adash-product-name">{{ p.title }}</a>
+                <div class="adash-product-sku"><span class="lg-code">{{ p.slug }}</span></div>
+              </div>
+            </div>
+          </td>
+          <td>{{ p.category.name if p.category else '—' }}</td>
+          <td>
+            {% if p.is_active %}<span class="lg-badge lg-sem--success">Aktif</span>
+            {% else %}<span class="lg-badge lg-sem--secondary">Pasif</span>{% endif %}
+          </td>
+          <td>
+            <div class="adash-actions">
+              <a href="/admin/blog/{{ p.id }}/duzenle" class="adash-act adash-act--edit"><i class="bi bi-pencil"></i> Düzenle</a>
+              <form action="/admin/blog/{{ p.id }}/durum" method="post" class="d-inline">
+                {{ csrf_input() }}
+                <label class="adash-switch" title="Aktif/Pasif">
+                  <input type="checkbox" data-autosubmit {% if p.is_active %}checked{% endif %}
+                         aria-label="{{ p.title }} aktif/pasif">
+                  <span class="adash-switch-track"></span>
+                </label>
+              </form>
+              <form action="/admin/blog/{{ p.id }}/sil" method="post" class="d-inline" data-confirm="Blog yazisi pasiflestirilsin mi?">
+                {{ csrf_input() }}
+                <button class="adash-act adash-act--del"><i class="bi bi-trash"></i> Sil</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="lg-empty"><i class="bi bi-journal-text"></i> Blog yazısı bulunamadı.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lg-pager">
+    <span class="lg-pager-total">Toplam {{ result.total }} yazı</span>
+    {% if result.pages > 1 %}
+    <div class="lg-pages">
+      {% for pno in range(1, result.pages + 1) %}
+        <a class="lg-page {% if pno == result.page %}active{% endif %}"
+           href="?{% if filter_qs %}{{ filter_qs }}&{% endif %}page={{ pno }}">{{ pno }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

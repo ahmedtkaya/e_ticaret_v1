@@ -1,0 +1,32 @@
+{% extends "layouts/shop_base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block meta_description %}{{ post.excerpt or post.title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+        <li class="breadcrumb-item"><a href="/blog">Blog</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ post.title }}</li>
+      </ol>
+    </nav>
+
+    {% if post.category %}
+    <span class="badge text-bg-secondary mb-2">{{ post.category.name }}</span>
+    {% endif %}
+    <h1 class="h3 mb-3">{{ post.title }}</h1>
+
+    {% if post.cover_image %}
+    <img src="{{ post.cover_image }}" alt="{{ post.title }}" class="img-fluid rounded mb-4 w-100"
+         style="max-height:420px;object-fit:cover">
+    {% endif %}
+
+    {# Govde controller'da sanitize edildigi icin guvenle render edilir. #}
+    <div class="blog-content" style="line-height:1.8;">{{ post.body | safe }}</div>
+
+    <hr class="my-4">
+    <a href="/blog" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Blog'a dön</a>
+  </div>
+</div>
+{% endblock %}

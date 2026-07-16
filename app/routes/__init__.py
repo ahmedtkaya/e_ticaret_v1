@@ -12,12 +12,13 @@ from app.core.deps import require_admin
 
 def register_routes(app: FastAPI) -> None:
     # --- Storefront ---
-    from app.routes.shop import auth, cart, checkout, contact, home, pages, product
+    from app.routes.shop import auth, blog, cart, checkout, contact, home, pages, product
 
     app.include_router(home.router, tags=["shop"])
     app.include_router(auth.router, tags=["auth"])
     app.include_router(product.router, tags=["product"])
     app.include_router(pages.router, tags=["shop"])
+    app.include_router(blog.router, tags=["shop"])
     app.include_router(contact.router, tags=["shop"])
     app.include_router(cart.router, prefix="/sepet", tags=["cart"])
     app.include_router(checkout.router, tags=["checkout"])
@@ -26,6 +27,8 @@ def register_routes(app: FastAPI) -> None:
     from app.routes.admin import (
         audit_logs,
         badges,
+        blog,
+        blog_categories,
         categories,
         contact,
         content,
@@ -83,6 +86,15 @@ def register_routes(app: FastAPI) -> None:
         prefix="/admin/site-yonetimi",
         tags=["admin"],
         dependencies=admin_guard,
+    )
+    app.include_router(
+        blog_categories.router,
+        prefix="/admin/blog-kategorileri",
+        tags=["admin"],
+        dependencies=admin_guard,
+    )
+    app.include_router(
+        blog.router, prefix="/admin/blog", tags=["admin"], dependencies=admin_guard
     )
     app.include_router(
         header.router, prefix="/admin/header", tags=["admin"], dependencies=admin_guard

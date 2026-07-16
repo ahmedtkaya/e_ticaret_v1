@@ -1,0 +1,113 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ 'Blog Duzenle' if post else 'Yeni Blog' }}{% endblock %}
+{% block heading %}{{ 'Blog Duzenle' if post else 'Yeni Blog' }}{% endblock %}
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<style>
+  /* Editor yuksekligi + admin temasiyla uyum */
+  #editor { min-height: 320px; background: #fff; }
+  .ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: #dee2e6; }
+  .ql-container.ql-snow { border-bottom-left-radius: .375rem; border-bottom-right-radius: .375rem; }
+  .ql-toolbar.ql-snow { border-top-left-radius: .375rem; border-top-right-radius: .375rem; }
+</style>
+{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+<form method="post" id="blog-form"
+      action="{{ '/admin/blog/' ~ post.id ~ '/duzenle' if post else '/admin/blog/yeni' }}"
+      enctype="multipart/form-data">
+  {{ csrf_input() }}
+  <div class="row g-4">
+    <div class="col-md-8">
+      <div class="card border-0 shadow-sm"><div class="card-body">
+        <div class="mb-3">
+          <label class="form-label">Başlık *</label>
+          <input name="title" class="form-control" required value="{{ post.title if post else '' }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Yazı *</label>
+          {# Gorunur editor + gizli textarea (submit'te doldurulur). Mevcut icerik
+             textarea'ya HTML-escape'li yazilir; JS okuyup editore yukler. #}
+          <div id="editor"></div>
+          <textarea name="body" id="body-input" class="d-none">{{ post.body if post else '' }}</textarea>
+          <div class="form-text">Kalın, başlık, liste, bağlantı ve görsel ekleyebilirsiniz.</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+        <div class="mb-3">
+          <label class="form-label">Kategori</label>
+          <select name="category_id" class="form-select">
+            <option value="">— Secilmedi —</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}" {% if post and post.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Özet</label>
+          <textarea name="excerpt" class="form-control" rows="3" maxlength="500"
+                    placeholder="Liste kartlarında görünecek kısa açıklama (opsiyonel)">{{ post.excerpt if post else '' }}</textarea>
+        </div>
+        {% if post %}
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="is_active" value="true" id="active"
+                 {% if post.is_active %}checked{% endif %}>
+          <label class="form-check-label" for="active">Aktif (magazada gorunur)</label>
+        </div>
+        {% endif %}
+      </div></div>
+
+      <div class="card border-0 shadow-sm"><div class="card-body">
+        <label class="form-label">Kapak Görseli</label>
+        {% if post and post.cover_image %}
+        <div class="mb-2">
+          <img src="{{ post.cover_image }}" alt="{{ post.title }}" class="img-fluid rounded"
+               style="max-height:160px;object-fit:cover">
+        </div>
+        {% endif %}
+        <input type="file" name="cover" class="form-control" accept="image/*">
+        <div class="form-text">JPG/PNG/WEBP/GIF, en fazla 5 MB.{% if post and post.cover_image %} Yeni yüklerseniz mevcut kapak değişir.{% endif %}</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="mt-3">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Kaydet</button>
+    <a href="/admin/blog" class="btn btn-outline-secondary">Iptal</a>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+  (function () {
+    var bodyInput = document.getElementById("body-input");
+    var quill = new Quill("#editor", {
+      theme: "snow",
+      modules: {
+        toolbar: [
+          [{ header: [2, 3, 4, false] }],
+          ["bold", "italic", "underline"],
+          [{ list: "ordered" }, { list: "bullet" }],
+          ["blockquote", "link", "image"],
+          ["clean"],
+        ],
+      },
+    });
+    // Mevcut icerigi editore yukle (textarea.value HTML'i cozulmus dondurur).
+    var initial = bodyInput.value.trim();
+    if (initial) {
+      quill.root.innerHTML = initial;
+    }
+    // Submit'ten once editor HTML'ini gizli textarea'ya kopyala.
+    document.getElementById("blog-form").addEventListener("submit", function () {
+      var html = quill.getText().trim().length ? quill.root.innerHTML : "";
+      bodyInput.value = html;
+    });
+  })();
+</script>
+{% endblock %}

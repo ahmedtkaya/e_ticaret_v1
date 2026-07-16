@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 class MenuItemBase(BaseModel):
     label: str = Field(min_length=1, max_length=100)
-    link_type: Literal["category", "page"]
+    link_type: Literal["category", "page", "blog"]
     category_id: int | None = None
     page_id: int | None = None
     parent_id: int | None = None
@@ -19,6 +19,10 @@ class MenuItemBase(BaseModel):
         if self.link_type == "category":
             if not self.category_id:
                 raise ValueError("Kategori secilmeli")
+            self.page_id = None
+        elif self.link_type == "blog":
+            # Blog listesine (/blog) sabit link; hedef FK gerekmez.
+            self.category_id = None
             self.page_id = None
         else:  # page
             if not self.page_id:

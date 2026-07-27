@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.controllers import cart_controller, discount_controller, order_controller, payment_controller
+from app.core import geo
 from app.core.database import SessionLocal, get_db
 from app.core.deps import get_current_user, require_customer, verify_csrf
 from app.core.exceptions import AppError
@@ -44,7 +45,9 @@ async def checkout_page(
     except AppError:
         calc = await discount_controller.calculate(db, cart)
     return templates.TemplateResponse(
-        request, "shop/checkout.html", {"cart": cart, "calc": calc, "user": user}
+        request,
+        "shop/checkout.html",
+        {"cart": cart, "calc": calc, "user": user, "districts": geo.districts_by_province()},
     )
 
 
@@ -57,7 +60,8 @@ async def start_payment(
     identity_number: str = Form(...),
     address: str = Form(...),
     city: str = Form(...),
-    country: str = Form("Turkiye"),
+    district: str = Form(...),
+    country: str = Form("Türkiye"),
     zip_code: str = Form(""),
     _: None = Depends(verify_csrf),
     user: User = Depends(require_customer),
@@ -71,15 +75,18 @@ async def start_payment(
     try:
         info = CheckoutInfo(
             full_name=full_name, phone=phone, identity_number=identity_number,
-            email=user.email, address=address, city=city, country=country, zip_code=zip_code or None,
+            email=user.email, address=address, city=city, district=district,
+            country=country, zip_code=zip_code or None,
         )
         calc = await discount_controller.calculate(db, cart, coupon_code=coupon_code, user_id=user.id)
-        order = await order_controller.create_pending_order(
-            db, user=user, cart=cart, calc=calc,
-            billing=info.as_address(), shipping=info.as_address(),
+        # Siparis DB'ye YAZILMAZ; yalnizca taslak uretilir. Kayit, odeme
+        # onaylandiginda payment_controller.finalize icinde olusur (Bolum 5.1).
+        draft = order_controller.build_draft(
+            user=user, calc=calc,
+            billing=info.as_stored_address(), shipping=info.as_stored_address(),
         )
         cf = await payment_controller.start_checkout(
-            db, order=order, user=user, info=info, client_ip=_client_ip(request),
+            db, draft=draft, user=user, info=info, client_ip=_client_ip(request),
         )
     except (AppError, ValidationError) as exc:
         msg = exc.message if isinstance(exc, AppError) else "Lutfen tum alanlari dogru doldurun."
@@ -88,7 +95,11 @@ async def start_payment(
     return templates.TemplateResponse(
         request,
         "shop/checkout_pay.html",
-        {"checkout_form_content": cf["checkoutFormContent"], "payment_page_url": cf["paymentPageUrl"], "order": order},
+        {
+            "checkout_form_content": cf["checkoutFormContent"],
+            "payment_page_url": cf["paymentPageUrl"],
+            "order_number": draft["order_number"],
+        },
     )
 
 

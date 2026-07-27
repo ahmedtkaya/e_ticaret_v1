@@ -414,32 +414,57 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
   .adash .lg-table { min-width: 720px; }
 }
 
-/* --- Dashboard: istatistik kartları (tek satır şerit) --- */
-.adash .adash-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+/* --- Dashboard: istatistik kartları (gradient özet şeridi) --- */
+.adash .adash-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 22px; }
 .adash .adash-stat {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  background: var(--lg-surface); border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-md); padding: 14px 16px; box-shadow: var(--lg-shadow);
-  min-width: 0;
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; min-width: 0; min-height: 152px;
+  padding: 18px 20px; border: none; border-radius: var(--lg-radius-lg); color: #fff;
+  background: var(--stat-grad, linear-gradient(120deg, #94A3B8 0%, #64748B 100%));
+  box-shadow: 0 4px 14px rgba(15,23,42,.10);
+  transition: transform .18s ease, box-shadow .18s ease;
 }
-.adash .adash-stat > div { min-width: 0; }
-.adash .adash-stat-label { font-size: 12px; font-weight: 500; color: var(--lg-text-2); }
-.adash .adash-stat-value { font-size: 19px; font-weight: 700; line-height: 1.2; color: var(--lg-text); margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.adash .adash-stat-icon {
-  flex: none; width: 36px; height: 36px; border-radius: 9999px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--sem-bg); color: var(--sem-text); font-size: 16px;
+.adash .adash-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(15,23,42,.18); }
+
+/* İç içe geçen saydam daireler: üst üste binen yerler doğal olarak açılır */
+.adash .adash-stat::before,
+.adash .adash-stat::after {
+  content: ""; position: absolute; z-index: -1; border-radius: 50%;
+  background: rgba(255,255,255,.13); pointer-events: none;
+}
+.adash .adash-stat::before { width: 168px; height: 168px; top: -36px; right: -44px; }
+.adash .adash-stat::after  { width: 200px; height: 200px; bottom: -96px; right: -10px; }
+
+/* Gradient varyantları */
+.adash .adash-stat--rose   { --stat-grad: linear-gradient(120deg, #F6A98C 0%, #EF8490 52%, #E45C7B 100%); }
+.adash .adash-stat--violet { --stat-grad: linear-gradient(120deg, #AC9DF2 0%, #7C6BE4 100%); }
+.adash .adash-stat--blue   { --stat-grad: linear-gradient(120deg, #88BCF3 0%, #4B91E3 100%); }
+.adash .adash-stat--amber  { --stat-grad: linear-gradient(120deg, #FBCE8C 0%, #F0A052 100%); }
+.adash .adash-stat--teal   { --stat-grad: linear-gradient(120deg, #8CDDC5 0%, #45C1A1 100%); }
+
+/* Üst satır: etiket + ikon. Sabit min yükseklik → tüm kartlarda değer aynı hizada */
+.adash .adash-stat-top {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 42px;
+}
+.adash .adash-stat-label { font-size: 14px; font-weight: 600; line-height: 1.3; color: rgba(255,255,255,.95); }
+.adash .adash-stat-icon { flex: none; font-size: 19px; line-height: 1; color: rgba(255,255,255,.9); }
+.adash .adash-stat-value {
+  font-size: 26px; font-weight: 700; line-height: 1.15; color: #fff;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.adash .adash-stat-foot {
+  margin-top: auto; padding-top: 14px; font-size: 12px; font-weight: 700;
+  color: rgba(255,255,255,.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* --- Dashboard: ciro hedefi ilerleme kartı (stat-card boyutunda) --- */
-.adash .adash-stat-sub { font-size: 11px; font-weight: 500; color: var(--lg-text-2); margin-top: 4px; white-space: nowrap; }
-.adash .adash-goal-gauge { position: relative; flex: none; width: 44px; height: 44px; }
-.adash .adash-goal-gauge svg { width: 44px; height: 44px; display: block; }
-.adash .adash-goal-track { fill: none; stroke: var(--lg-border); stroke-width: 12; }
-.adash .adash-goal-bar { fill: none; stroke: var(--lg-accent); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+/* --- Dashboard: ciro hedefi halkası (ikon yuvasında, gradient üstünde beyaz) --- */
+.adash .adash-goal-gauge { position: relative; flex: none; width: 42px; height: 42px; }
+.adash .adash-goal-gauge svg { width: 42px; height: 42px; display: block; }
+.adash .adash-goal-track { fill: none; stroke: rgba(255,255,255,.30); stroke-width: 12; }
+.adash .adash-goal-bar { fill: none; stroke: #fff; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
 .adash .adash-goal-pct {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 700; color: var(--lg-text); font-variant-numeric: tabular-nums;
+  font-size: 10px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums;
 }
 
 /* --- Dashboard: alt paneller (Son Siparişler / Düşük Stok) --- */
@@ -451,6 +476,48 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 .adash .adash-panel .lg-table tbody td { padding: 10px 12px; }
 .adash .adash-panel .lg-table a { color: var(--lg-accent); text-decoration: none; font-weight: 500; }
 .adash .adash-panel .lg-table a:hover { text-decoration: underline; }
+
+/* --- Dashboard: sipariş konum haritası --- */
+.adash .adash-map-panel { margin-top: 20px; }
+.adash .adash-panel-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+}
+.adash .adash-panel-head .adash-panel-title { margin: 0; }
+.adash .adash-panel-note { font-size: 13px; color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
+.adash .adash-map-warn { color: #A16207; font-weight: 500; }
+.adash .adash-map-layout { display: grid; grid-template-columns: 7fr 5fr; gap: 20px; align-items: start; }
+/* Sabit yükseklik: yan listedeki il sayısı haritayı uzatmasın (Türkiye geniş,
+   yüksek bir çerçevede boşluk kalır); liste uzarsa kendi içinde kayar. */
+.adash .adash-map {
+  position: relative; height: 460px; border-radius: var(--lg-radius-md);
+  overflow: hidden; border: 1px solid var(--lg-border); background: var(--lg-hover);
+  z-index: 0; /* Leaflet panelleri sayfa üstüne taşmasın */
+}
+.adash .adash-map-fallback {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 20px; text-align: center; font-size: 14px; color: var(--lg-muted);
+}
+.adash .adash-map .leaflet-container { font: inherit; background: var(--lg-hover); }
+.adash .adash-map-side { display: flex; flex-direction: column; min-width: 0; max-height: 460px; }
+.adash .adash-map-side .adash-list { overflow-y: auto; padding-right: 6px; }
+.adash .adash-map-side-title {
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--lg-muted); margin-bottom: 10px;
+}
+.adash .adash-map-row { padding: 9px 0; border-bottom: 1px solid var(--lg-border-subtle); }
+.adash .adash-map-row:last-child { border-bottom: none; }
+.adash .adash-map-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.adash .adash-map-city { font-size: 14px; font-weight: 600; color: var(--lg-text); }
+.adash .adash-map-count { font-size: 13px; font-weight: 700; color: var(--lg-accent); font-variant-numeric: tabular-nums; }
+.adash .adash-map-bar { height: 6px; border-radius: 9999px; background: var(--lg-hover); margin: 6px 0 4px; overflow: hidden; }
+.adash .adash-map-bar > span { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #60A5FA, #2563EB); }
+.adash .adash-map-sum { font-size: 12px; color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) {
+  .adash .adash-map-layout { grid-template-columns: 1fr; }
+  .adash .adash-map { height: 360px; }
+}
 
 /* --- Dashboard: düşük stok listesi --- */
 .adash .adash-list { display: flex; flex-direction: column; }
@@ -549,8 +616,16 @@ a.stat-card.active { box-shadow: 0 0 0 2px var(--bs-primary) inset !important; }
 /* Iletisim: gelen kutusu kolonu daha dar */
 .adash .adash-grid--contact { grid-template-columns: 8fr 2fr; }
 
-@media (max-width: 1200px) {
+/* Ozet kartlari: 5 -> 3 -> 2 -> 1. Kartlar gradient/genis oldugu icin
+   3'lu kirilim eski 1200px yerine daha erken (1366px) devreye girer. */
+@media (max-width: 1500px) {
+  .adash .adash-stats { gap: 14px; }
+  .adash .adash-stat { padding: 16px 18px; }
+  .adash .adash-stat-value { font-size: 23px; }
+}
+@media (max-width: 1366px) {
   .adash .adash-stats { grid-template-columns: repeat(3, 1fr); }
+  .adash .adash-stat-value { font-size: 26px; }
 }
 @media (max-width: 1100px) {
   .adash .adash-grid { grid-template-columns: 1fr; }

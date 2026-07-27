@@ -13,6 +13,7 @@ from app.controllers import (
 )
 from app.core.exceptions import AppError
 from app.models.discount import DiscountType, ProductDiscount
+from app.models.order import OrderStatus
 from app.models.product import Product
 from app.models.user import User
 from app.schemas.variant import (
@@ -144,8 +145,8 @@ async def test_calculate_discount_then_price_diff(db):
     assert line.original_unit_price == Decimal("150.00")
 
 
-# --- Siparis: varyant stok dusumu (mark_paid) ----------------------------
-async def test_mark_paid_decrements_variant_stock(db):
+# --- Siparis: varyant stok dusumu (odeme onayinda) -----------------------
+async def test_create_paid_order_decrements_variant_stock(db):
     p = await _product(db, "100.00", stock=99)  # urun stogu degismemeli
     _, (red, _b) = await _attribute(db, "Renk", ["Kirmizi", "Mavi"])
     v = await vc.add_variant(db, p.id, ProductVariantCreate(value_ids=[red.id], stock=5))
@@ -155,19 +156,21 @@ async def test_mark_paid_decrements_variant_stock(db):
     cart = await cart_controller.add_item(db, cart, p.id, 2, variant_id=v.id)
     calc = await dc.calculate(db, cart)
 
-    order = await order_controller.create_pending_order(
-        db, user=user, cart=cart, calc=calc, billing={}, shipping={}
-    )
-    assert order.items[0].variant_id == v.id
-    assert order.items[0].variant_label  # snapshot dolu
+    draft = order_controller.build_draft(user=user, calc=calc, billing={}, shipping={})
+    assert draft["items"][0]["variant_id"] == v.id
+    assert draft["items"][0]["variant_label"]  # snapshot dolu
 
-    assert await order_controller.mark_paid(db, order) is True
+    # Taslak asamasinda DB'ye siparis yazilmaz, stok da dusmez.
+    await db.refresh(v)
+    assert v.stock == 5
+
+    order = await order_controller.create_paid_order(db, draft)
+    await db.commit()
+    assert order.status == OrderStatus.paid
+    assert order.items[0].variant_id == v.id
+    assert order.items[0].variant_label
+
     await db.refresh(v)
     await db.refresh(p)
     assert v.stock == 3  # 5 - 2
     assert p.stock == 99  # urun stogu degismedi
-
-    # Idempotent: ikinci cagri stok dusurmez
-    assert await order_controller.mark_paid(db, order) is False
-    await db.refresh(v)
-    assert v.stock == 3

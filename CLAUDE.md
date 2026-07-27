@@ -37,6 +37,10 @@ alembic upgrade head
 python -m app.scripts.create_admin
 python -m app.scripts.init_db
 
+# İl/ilçe veri setini tazele (TurkiyeAPI → app/data/tr_locations.json)
+# Sadece veri değiştiğinde çalıştır; runtime'da API'ye gidilmez (bkz. Bölüm 8)
+python -m app.scripts.fetch_tr_locations
+
 # Fernet ENCRYPTION_KEY üret (.env için)
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
@@ -95,9 +99,22 @@ form POST endpoint'lerine `Depends(verify_csrf)` ekle → yeni model eklediysen
 
 ## 5. Ödeme — iyzico CheckoutForm (`payment_controller.py` + `integrations/iyzico.py`)
 
-Akış: `start_checkout` (CF initialize + `Payment(initialized)` kaydı) → kullanıcı
-iyzico formunu doldurur → `handle_result` (token ile retrieve + finalize).
+Akış: `build_draft` (sipariş taslağı, DB'ye **yazılmaz**) → `start_checkout`
+(CF initialize + `Payment(initialized)` kaydı) → kullanıcı iyzico formunu doldurur
+→ `handle_result` (token ile retrieve + finalize) → **sipariş burada oluşur**.
 
+- **5.1 sipariş ne zaman oluşur** — **Ödeme onaylanmadan `orders` tablosuna kayıt
+  yazılmaz.** Checkout'ta yalnızca `order_controller.build_draft` ile bir JSON
+  snapshot (sipariş no, kalemler, adres, tutarlar, kupon) üretilir ve
+  `payments.draft` içinde bekler; `payments.order_id` bu aşamada **NULL**'dur.
+  iyzico `paymentStatus == "SUCCESS"` dönünce `finalize` →
+  `order_controller.create_paid_order` siparişi doğrudan `paid` durumunda oluşturur;
+  stok düşümü, kupon sayacı ve sepetin `converted` olması da o anda yapılır.
+  Başarısız ödemede sipariş yoktur, yalnızca `Payment(failure)` kalır. Siparişe
+  dönüşmemiş eski denemeler `payment_controller.purge_abandoned_drafts` ile
+  temizlenir (`orders`'taki eski `pending` satırlar için `purge_stale_pending`
+  geriye dönük olarak durur). Taslak kalemlerinin `ref` alanı iyzico
+  `basketItem.id`'sidir; iade kırılımları (5.6) bu ref üzerinden eşlenir.
 - **5.2 base_url** — `IYZICO_ENV`'e göre varsayılan; admin `iyzico_base_url` ayarı
   varsa onu ezer.
 - **5.3 KRİTİK tutar kuralı** — `price == paidPrice == Σ basketItems.price`. Sepet/kupon
@@ -109,7 +126,9 @@ iyzico formunu doldurur → `handle_result` (token ile retrieve + finalize).
   **zorunlu saklanır** (`finalize` içinde `itemTransactions`'tan map'lenir); iade ve
   stok geri yükleme buna bağlı.
 - **İdempotency** — callback + webhook iki kez gelebilir; `finalize`/`handle_result`
-  zaten `success` ise no-op yapar.
+  zaten `success` (veya `payment.order_id` dolu) ise mevcut siparişi döner, ikinci
+  kez sipariş açmaz/stok düşmez. Yarış durumunda `orders.order_number` unique
+  kısıtı son emniyettir (`IntegrityError` → var olan sipariş kullanılır).
 
 ## 6. İş kuralları ve konvansiyonlar
 
@@ -141,3 +160,27 @@ iyzico formunu doldurur → `handle_result` (token ile retrieve + finalize).
   form'daki `csrf_token`. Mutasyon yapan tüm POST'lara `Depends(verify_csrf)` ekle;
   template'lerde `{{ csrf_input() }}`.
 - **Rate limiting** — slowapi (`app/core/rate_limit.py`).
+
+## 8. Konum verisi — il/ilçe ve koordinat
+
+- **8.1 veri seti** — `app/data/tr_locations.json` (81 il, 973 ilçe, ~24 KB).
+  Kaynak [TurkiyeAPI v2](https://docs.turkiyeapi.dev/tr/v2/guide/); `python -m
+  app.scripts.fetch_tr_locations` ile **tek seferlik** çekilir ve repoya gömülür.
+  Checkout kritik yol olduğu için **runtime'da üçüncü parti API'ye bağlanılmaz**.
+- **8.2 koordinat kapsamı** — TurkiyeAPI v2'de koordinat **yalnızca il
+  seviyesinde** vardır; ilçe kayıtlarında koordinat alanı yoktur
+  (`?fields=coordinates` → `INVALID_FIELDS`). Bu yüzden bir siparişin harita
+  konumu seçilen **ilin merkez koordinatıdır**, ilçenin değil.
+- **8.3 checkout** — il/ilçe serbest metin değil **dropdown**'dur (`checkout.html`,
+  veri sayfaya gömülür → ilçe seçimi için ek istek yok). Dropdown istemci
+  tarafındadır, POST forge edilebilir: `CheckoutInfo` çifti **sunucuda**
+  `geo.resolve_location` ile doğrular, kanonik yazıma çevirir ve **koordinatı
+  formdan almaz**, doğrulanmış ilden yazar.
+- **8.4 iki ayrı adres sözlüğü** — `as_iyzico_address()` yalnızca iyzico'nun
+  beklediği alanları döner (Bölüm 5, istek katıdır; ilçe adres metnine eklenir).
+  `as_stored_address()` DB'ye yazılır ve ek olarak `district` + `latitude`/
+  `longitude` taşır. **Bu ikisini birleştirme.**
+- **8.5 geriye dönük uyumluluk** — dropdown'dan önce oluşmuş siparişlerde
+  koordinat yoktur; admin haritası önce saklanan koordinatı kullanır, yoksa
+  `geo.resolve_city` ile serbest metin il adından çözer (Türkçe'ye özel
+  normalizasyon + "Afyon"/"URFA"/"İçel" gibi takma adlar).

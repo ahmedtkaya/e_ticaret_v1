@@ -6,36 +6,35 @@ import hmac
 from decimal import Decimal
 
 from app.controllers import payment_controller as pc
-from app.models.order import Order, OrderItem
 
 
-def _order_with_items(items: list[tuple[str, str, int]], total: str) -> Order:
-    """items: (name, line_total, quantity)."""
-    order = Order(order_number="ORD-TEST", subtotal=Decimal("0"), total=Decimal(total))
-    order.items = []
-    for idx, (name, line_total, qty) in enumerate(items, start=1):
-        oi = OrderItem(
-            product_name=name,
-            unit_price=Decimal(line_total) / qty,
-            quantity=qty,
-            line_total=Decimal(line_total),
-        )
-        oi.id = idx
-        order.items.append(oi)
-    return order
+def _draft_items(items: list[tuple[str, str, int]]) -> list[dict]:
+    """items: (name, line_total, quantity) -> siparis taslagi kalemleri."""
+    return [
+        {
+            "ref": str(idx),
+            "product_name": name,
+            "unit_price": str(Decimal(line_total) / qty),
+            "quantity": qty,
+            "line_total": line_total,
+        }
+        for idx, (name, line_total, qty) in enumerate(items, start=1)
+    ]
 
 
 def test_basket_sum_equals_total_no_coupon():
-    order = _order_with_items([("A", "100.00", 1), ("B", "50.00", 1)], total="150.00")
-    basket = pc._build_basket_items(order)
+    items = _draft_items([("A", "100.00", 1), ("B", "50.00", 1)])
+    basket = pc._build_basket_items(items, Decimal("150.00"))
     total = sum(Decimal(b["price"]) for b in basket)
     assert total == Decimal("150.00")
+    # basketItem id'si taslak kalem ref'i olmali (iade eslemesi buna bagli)
+    assert [b["id"] for b in basket] == ["1", "2"]
 
 
 def test_basket_sum_equals_total_with_coupon_distribution():
     # subtotal 150, kupon -25 -> total 125. Kalemlere oransal dagit, Σ == 125.
-    order = _order_with_items([("A", "100.00", 1), ("B", "50.00", 1)], total="125.00")
-    basket = pc._build_basket_items(order)
+    items = _draft_items([("A", "100.00", 1), ("B", "50.00", 1)])
+    basket = pc._build_basket_items(items, Decimal("125.00"))
     total = sum(Decimal(b["price"]) for b in basket)
     assert total == Decimal("125.00")
     # iyzico her kalemde pozitif fiyat ister
@@ -44,10 +43,8 @@ def test_basket_sum_equals_total_with_coupon_distribution():
 
 def test_basket_rounding_edge():
     # 3 esit kalem, kupon ile bolunmesi kusurat yaratir; toplam yine tam tutmali.
-    order = _order_with_items(
-        [("A", "33.33", 1), ("B", "33.33", 1), ("C", "33.34", 1)], total="90.00"
-    )
-    basket = pc._build_basket_items(order)
+    items = _draft_items([("A", "33.33", 1), ("B", "33.33", 1), ("C", "33.34", 1)])
+    basket = pc._build_basket_items(items, Decimal("90.00"))
     total = sum(Decimal(b["price"]) for b in basket)
     assert total == Decimal("90.00")
 

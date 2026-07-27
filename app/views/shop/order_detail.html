@@ -34,7 +34,7 @@
         <p class="small mb-0">
           {{ order.shipping_address.get('contactName','') }}<br>
           {{ order.shipping_address.get('address','') }}<br>
-          {{ order.shipping_address.get('city','') }} / {{ order.shipping_address.get('country','') }}
+          {% if order.shipping_address.get('district') %}{{ order.shipping_address.get('district') }} / {% endif %}{{ order.shipping_address.get('city','') }} / {{ order.shipping_address.get('country','') }}
         </p>
       {% endif %}
     </div></div>

@@ -29,7 +29,9 @@ async def list_orders(
             status_filter = OrderStatus(status)
         except ValueError:
             status_filter = None
-    # Terk edilmis odenmemis (pending) siparisleri firsat buldukca temizle.
+    # Tamamlanmamis odeme denemelerini ve (eski akistan kalan) odenmemis
+    # siparisleri firsat buldukca temizle.
+    await payment_controller.purge_abandoned_drafts(db)
     await order_controller.purge_stale_pending(db)
     result = await order_controller.list_orders(db, status_filter=status_filter, page=page)
     return templates.TemplateResponse(

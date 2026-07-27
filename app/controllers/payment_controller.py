@@ -1,9 +1,13 @@
 """iyzico CheckoutForm odeme akisini yonetir (CLAUDE.md Bolum 5).
 
 Akis:
-  start_checkout  -> CF Baslatma (initialize) + Payment(initialized) kaydi
+  start_checkout  -> CF Baslatma (initialize) + Payment(initialized) + siparis taslagi
   handle_result   -> CF Sorgulama (retrieve) + idempotent finalize
+  finalize        -> YALNIZCA SUCCESS'te siparisi olusturur (Bolum 5.1)
   refund_order    -> kirilim (paymentTransactionId) bazinda iade
+
+Siparis, odeme onaylanana kadar DB'ye yazilmaz; icerigi `payments.draft`
+snapshot'inda bekler.
 
 KRITIK tutar kurali (5.3): price == paidPrice == Σ basketItems.price. Sepet/kupon
 indirimi kalem fiyatlarina yansitilir (_build_basket_items).
@@ -12,9 +16,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from decimal import ROUND_HALF_UP, Decimal
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.controllers import order_controller, setting_controller
@@ -27,6 +33,11 @@ from app.models.payment import Payment, PaymentStatus
 from app.models.user import User
 from app.schemas.order import CheckoutInfo
 
+# Tamamlanmamis odeme denemeleri (siparis olusmamis Payment satirlari) bu sure
+# sonunda temizlenir. Esik, iyzico sayfasinda bekleyen kullaniciyi kesmeyecek
+# kadar uzun tutulur.
+DRAFT_TTL_MINUTES = 30
+
 
 def _split_name(full_name: str) -> tuple[str, str]:
     parts = (full_name or "").strip().split()
@@ -35,31 +46,32 @@ def _split_name(full_name: str) -> tuple[str, str]:
     return " ".join(parts[:-1]), parts[-1]
 
 
-def _build_basket_items(order: Order) -> list[dict]:
-    """Kalem fiyatlari order.total'a esit olacak sekilde basketItems uretir.
+def _build_basket_items(items: list[dict], total: Decimal) -> list[dict]:
+    """Kalem fiyatlari toplam tutara esit olacak sekilde basketItems uretir.
 
+    items: siparis taslagi kalemleri ({"ref", "product_name", "line_total"}).
     Kupon (sepet bazli) indirimi kalemlere oransal dagitilir; yuvarlama farki
-    son kaleme yazilir -> Σ price == order.total garanti.
+    son kaleme yazilir -> Σ price == total garanti.
     """
-    items = list(order.items)
-    subtotal = sum((i.line_total for i in items), Decimal("0.00"))
-    total = Decimal(order.total)
+    subtotal = sum((Decimal(str(i["line_total"])) for i in items), Decimal("0.00"))
+    total = Decimal(str(total))
     coupon_discount = max(subtotal - total, Decimal("0.00"))
 
     basket: list[dict] = []
     allocated = Decimal("0.00")
     n = len(items)
     for idx, item in enumerate(items):
+        line_total = Decimal(str(item["line_total"]))
         if idx < n - 1 and subtotal > 0:
-            share = (Decimal(item.line_total) / subtotal) * coupon_discount
-            net = q(Decimal(item.line_total) - share)
+            share = (line_total / subtotal) * coupon_discount
+            net = q(line_total - share)
         else:
             net = q(total - allocated)  # son kalem: kalani al
         allocated += net
         basket.append(
             {
-                "id": str(item.id),
-                "name": item.product_name[:200],
+                "id": str(item["ref"]),
+                "name": str(item["product_name"])[:200],
                 "category1": "Genel",
                 "itemType": "PHYSICAL",
                 "price": f"{net:.2f}",
@@ -69,18 +81,20 @@ def _build_basket_items(order: Order) -> list[dict]:
 
 
 def _build_request(
-    order: Order, user: User, info: CheckoutInfo, *, conversation_id: str, callback_url: str, client_ip: str
+    draft: dict, user: User, info: CheckoutInfo, *, conversation_id: str, callback_url: str, client_ip: str
 ) -> dict:
     name, surname = _split_name(info.full_name)
-    total_str = f"{Decimal(order.total):.2f}"
-    address = info.as_address()
+    total_str = f"{Decimal(draft['total']):.2f}"
+    # iyzico'ya YALNIZCA onun bekledigi alanlar gider; ilce/koordinat gibi bize
+    # ozel alanlar `as_stored_address()` ile sadece DB'ye yazilir (Bolum 5).
+    address = info.as_iyzico_address()
     return {
         "locale": "tr",
         "conversationId": conversation_id,
         "price": total_str,        # Σ basketItems.price
         "paidPrice": total_str,    # tahsil edilecek
-        "currency": "TRY",
-        "basketId": order.order_number,
+        "currency": draft.get("currency", "TRY"),
+        "basketId": draft["order_number"],
         "paymentGroup": "PRODUCT",
         "callbackUrl": callback_url,
         "enabledInstallments": [1, 2, 3, 6, 9],
@@ -98,28 +112,56 @@ def _build_request(
         },
         "shippingAddress": address,
         "billingAddress": address,
-        "basketItems": _build_basket_items(order),
+        "basketItems": _build_basket_items(draft["items"], Decimal(draft["total"])),
     }
+
+
+async def purge_abandoned_drafts(
+    db: AsyncSession, *, user_id: int | None = None, older_than_minutes: int = DRAFT_TTL_MINUTES
+) -> int:
+    """Siparise donusmemis eski odeme denemelerini siler.
+
+    Yalnizca `order_id IS NULL` satirlar silinir; basarili odemeye bagli
+    kayitlar (denetim izi) korunur. Donen: silinen kayit sayisi.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=older_than_minutes)
+    conditions = [Payment.order_id.is_(None), Payment.created_at < cutoff]
+    if user_id is not None:
+        conditions.append(Payment.user_id == user_id)
+
+    stale_ids = list((await db.execute(select(Payment.id).where(*conditions))).scalars().all())
+    if not stale_ids:
+        return 0
+    await db.execute(delete(Payment).where(Payment.id.in_(stale_ids)))
+    await db.commit()
+    return len(stale_ids)
 
 
 async def start_checkout(
     db: AsyncSession,
     *,
-    order: Order,
+    draft: dict,
     user: User,
     info: CheckoutInfo,
     client_ip: str,
 ) -> dict:
-    """CF Baslatma. checkoutFormContent + token + paymentPageUrl doner."""
+    """CF Baslatma. checkoutFormContent + token + paymentPageUrl doner.
+
+    Siparis DB'ye YAZILMAZ; taslak Payment.draft icinde bekler ve ancak odeme
+    onaylandiginda siparise donusur (finalize).
+    """
     cfg = await setting_controller.get_iyzico_config(db)
     if not cfg["api_key"] or not cfg["secret_key"]:
         raise AppError("Odeme altyapisi henuz yapilandirilmamis. Lutfen yonetici ile iletisime gecin.")
     if not cfg["callback_url"]:
         raise AppError("Odeme callback adresi tanimli degil (Admin > Ayarlar).")
 
+    # Bu kullanicinin terk edilmis onceki denemelerini temizle.
+    await purge_abandoned_drafts(db, user_id=user.id)
+
     conversation_id = generate_conversation_id()
     payload = _build_request(
-        order, user, info,
+        draft, user, info,
         conversation_id=conversation_id,
         callback_url=cfg["callback_url"],
         client_ip=client_ip,
@@ -134,7 +176,9 @@ async def start_checkout(
         raise AppError(f"iyzico: {msg}")
 
     payment = Payment(
-        order_id=order.id,
+        order_id=None,  # siparis odeme onaylaninca olusur (Bolum 5.1)
+        user_id=user.id,
+        draft=draft,
         provider="iyzico",
         conversation_id=conversation_id,
         token=result.get("token"),
@@ -156,13 +200,13 @@ async def _find_payment_by_token(db: AsyncSession, token: str) -> Payment | None
     ).scalars().first()
 
 
-async def finalize(db: AsyncSession, payment: Payment, detail: dict) -> tuple[Order, bool]:
+async def finalize(db: AsyncSession, payment: Payment, detail: dict) -> tuple[Order | None, bool]:
     """CF Sorgulama yanitini isler. IDEMPOTENT (callback + webhook iki kez gelebilir).
 
-    Donen: (order, success)
+    Siparis YALNIZCA burada, paymentStatus == SUCCESS ise olusturulur. Basarisiz
+    odemede DB'ye siparis yazilmaz; yalnizca odeme denemesi failure isaretlenir.
+    Donen: (order | None, success)
     """
-    order = await order_controller.get_with_items(db, payment.order_id)
-
     payment.raw_response = detail
     payment.iyzico_payment_id = detail.get("paymentId")
     paid = detail.get("paidPrice")
@@ -172,22 +216,50 @@ async def finalize(db: AsyncSession, payment: Payment, detail: dict) -> tuple[Or
         except Exception:  # noqa: BLE001
             pass
 
-    if detail.get("paymentStatus") == "SUCCESS":
-        # itemId -> paymentTransactionId (iade icin sakla)
-        tx_map: dict[int, str] = {}
-        for it in detail.get("itemTransactions", []) or []:
-            try:
-                tx_map[int(it["itemId"])] = it["paymentTransactionId"]
-            except (KeyError, ValueError, TypeError):
-                continue
-        await order_controller.mark_paid(db, order, transaction_map=tx_map)
+    if detail.get("paymentStatus") != "SUCCESS":
+        payment.status = PaymentStatus.failure
+        await db.commit()
+        return None, False
+
+    # Zaten siparise donusmusse tekrar olusturma (callback + webhook yarisi).
+    if payment.order_id:
+        order = await order_controller.get_with_items(db, payment.order_id)
         payment.status = PaymentStatus.success
         await db.commit()
         return order, True
 
-    payment.status = PaymentStatus.failure
+    draft = payment.draft or {}
+    order_number = draft.get("order_number")
+
+    # basketItem id (taslak kalem ref'i) -> paymentTransactionId (iade icin sakla)
+    tx_map: dict[str, str] = {}
+    for it in detail.get("itemTransactions", []) or []:
+        try:
+            tx_map[str(it["itemId"])] = it["paymentTransactionId"]
+        except (KeyError, TypeError):
+            continue
+
+    # Ayni taslak baska bir istek tarafindan siparise cevrilmis olabilir.
+    existing = await order_controller.get_by_number(db, order_number) if order_number else None
+    if existing is not None:
+        order = await order_controller.get_with_items(db, existing.id)
+    else:
+        try:
+            order = await order_controller.create_paid_order(db, draft, transaction_map=tx_map)
+        except IntegrityError:
+            # order_number unique -> es zamanli ikinci istek kazandi; onu kullan.
+            await db.rollback()
+            existing = await order_controller.get_by_number(db, order_number)
+            if existing is None:
+                raise
+            order = await order_controller.get_with_items(db, existing.id)
+            payment.raw_response = detail
+            payment.iyzico_payment_id = detail.get("paymentId")
+
+    payment.order_id = order.id
+    payment.status = PaymentStatus.success
     await db.commit()
-    return order, False
+    return order, True
 
 
 async def handle_result(db: AsyncSession, token: str) -> tuple[Order | None, bool, str]:
@@ -200,7 +272,7 @@ async def handle_result(db: AsyncSession, token: str) -> tuple[Order | None, boo
         return None, False, "Odeme kaydi bulunamadi."
 
     # Zaten basariyla sonuclanmissa tekrar sorgulama yapmadan don (idempotency).
-    if payment.status == PaymentStatus.success:
+    if payment.status == PaymentStatus.success and payment.order_id:
         order = await order_controller.get_with_items(db, payment.order_id)
         return order, True, "Odeme zaten onaylanmis."
 

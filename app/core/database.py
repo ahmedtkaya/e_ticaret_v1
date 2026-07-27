@@ -62,9 +62,14 @@ def build_connect_args() -> dict[str, Any]:
 def build_url() -> Any:
     """DATABASE_URL'i SQLAlchemy URL nesnesine cevirir.
 
+    Supabase panelinden kopyalanan duz "postgresql://" URL'leri asyncpg
+    surucusune normalize edilir (aksi halde SQLAlchemy sync psycopg2 arar).
     pgbouncer prepared-statement ayarlari build_connect_args() icinde verilir.
     """
-    return make_url(settings.DATABASE_URL)
+    url = make_url(settings.DATABASE_URL)
+    if url.drivername == "postgresql":
+        url = url.set(drivername="postgresql+asyncpg")
+    return url
 
 
 def build_engine_kwargs() -> dict[str, Any]:

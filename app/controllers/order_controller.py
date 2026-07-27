@@ -1,7 +1,11 @@
-"""Siparis is mantigi: pending order olustur, odeme sonrasi paid'e cek (idempotent).
+"""Siparis is mantigi: odeme oncesi taslak (DB'ye yazilmaz), odeme sonrasi siparis.
 
-Stok yalnizca odeme basariyla onaylandiginda dusulur ve idempotenttir
-(CLAUDE.md Bolum 5.4: zaten paid ise tekrar stok dusme).
+Siparis kaydi YALNIZCA iyzico odemeyi onayladiginda olusturulur
+(CLAUDE.md Bolum 5.1). Odeme oncesinde siparis icerigi `build_draft` ile JSON
+snapshot olarak uretilir ve `payments.draft` icinde tasinir; boylece odenmemis
+siparis `orders` tablosuna hic girmez. Stok dusumu, kupon sayaci ve sepetin
+converted olmasi da siparis olusurken (yani odeme onayinda) yapilir ve
+idempotenttir (ayni token icin ikinci kez siparis olusturulmaz).
 """
 from __future__ import annotations
 
@@ -12,7 +16,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.controllers.discount_controller import CartCalculation
+from app.controllers.discount_controller import CartCalculation, q
 from app.core.exceptions import AppError, NotFoundError
 from app.core.utils import generate_order_number
 from app.models.cart import Cart, CartStatus
@@ -32,11 +36,11 @@ PENDING_TTL_MINUTES = 30
 async def purge_stale_pending(
     db: AsyncSession, *, user_id: int | None = None, older_than_minutes: int = PENDING_TTL_MINUTES
 ) -> int:
-    """Odemesi tamamlanmamis (pending) eski siparisleri ve odeme kayitlarini siler.
+    """Eski `pending` siparisleri ve odeme kayitlarini siler (GERIYE DONUK).
 
-    Pending siparis yalnizca iyzico'ya baglanmak icin gecici olarak yazilir;
-    odeme basariyla bitmezse kullaniciya/admin'e gosterilmez ve burada temizlenir.
-    user_id verilirse yalnizca o kullanicinin terk edilmis denemeleri temizlenir.
+    Yeni akista odenmemis siparis hic olusmaz; bu temizlik, taslak akisina
+    gecmeden once yazilmis eski pending satirlari icindir.
+    user_id verilirse yalnizca o kullanicinin kayitlari temizlenir.
     Donen: silinen siparis sayisi.
     """
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=older_than_minutes)
@@ -58,53 +62,131 @@ async def purge_stale_pending(
     return len(stale_ids)
 
 
-async def create_pending_order(
-    db: AsyncSession,
+def build_draft(
     *,
     user: User,
-    cart: Cart,
     calc: CartCalculation,
     billing: dict,
     shipping: dict,
-) -> Order:
+) -> dict:
+    """Odeme oncesi siparis taslagi (JSON snapshot) uretir — DB'ye YAZMAZ.
+
+    Kalem `ref` degerleri iyzico basketItem id'si olarak gider; odeme onayinda
+    donen `itemTransactions` bu ref'ler uzerinden yeni OrderItem'lara eslenir.
+    Para alanlari JSON tasinabilirligi icin string olarak saklanir.
+    """
     if not calc.lines:
         raise AppError("Sepetiniz bos.")
 
-    # Bu kullanicinin onceki terk edilmis odeme denemelerini temizle.
-    await purge_stale_pending(db, user_id=user.id)
+    items = []
+    for idx, line in enumerate(calc.lines, start=1):
+        variant = getattr(line, "variant", None)
+        line_discount = (line.original_unit_price - line.unit_price) * line.quantity
+        items.append(
+            {
+                "ref": str(idx),
+                "product_id": line.product.id,
+                "variant_id": variant.id if variant else None,
+                "variant_label": variant.label if variant else None,  # snapshot
+                "product_name": line.product.name,  # snapshot
+                "unit_price": str(q(line.unit_price)),
+                "quantity": line.quantity,
+                "line_discount": str(q(Decimal(line_discount))),
+                "line_total": str(q(line.line_total)),
+            }
+        )
 
+    return {
+        "order_number": generate_order_number(),
+        "user_id": user.id,
+        "currency": "TRY",
+        "subtotal": str(q(calc.subtotal)),
+        "discount_total": str(q(calc.coupon_discount)),
+        "total": str(q(calc.total)),
+        "applied_coupon_id": calc.coupon.id if calc.coupon else None,
+        "billing_address": billing,
+        "shipping_address": shipping,
+        "items": items,
+    }
+
+
+async def create_paid_order(
+    db: AsyncSession,
+    draft: dict,
+    *,
+    transaction_map: dict[str, str] | None = None,
+) -> Order:
+    """Odeme onaylandiktan SONRA siparisi olusturur (status=paid).
+
+    Stok duser, kupon sayacini artirir, kullanicinin aktif sepetlerini
+    converted yapar. Commit etmez — cagiran (payment_controller.finalize)
+    odeme kaydiyla birlikte tek transaction'da commit eder.
+    transaction_map: {draft item ref: iyzico paymentTransactionId}
+    """
+    if not draft or not draft.get("items"):
+        raise AppError("Odeme taslagi bulunamadi.")
+
+    user_id = draft.get("user_id")
     order = Order(
-        user_id=user.id,
-        order_number=generate_order_number(),
-        status=OrderStatus.pending,
-        subtotal=calc.subtotal,
-        discount_total=calc.coupon_discount,
-        total=calc.total,
-        currency="TRY",
-        billing_address=billing,
-        shipping_address=shipping,
-        applied_coupon_id=calc.coupon.id if calc.coupon else None,
+        user_id=user_id,
+        order_number=draft["order_number"],
+        status=OrderStatus.paid,
+        subtotal=Decimal(draft["subtotal"]),
+        discount_total=Decimal(draft["discount_total"]),
+        total=Decimal(draft["total"]),
+        currency=draft.get("currency", "TRY"),
+        billing_address=draft.get("billing_address"),
+        shipping_address=draft.get("shipping_address"),
+        applied_coupon_id=draft.get("applied_coupon_id"),
     )
     db.add(order)
     await db.flush()
 
-    for line in calc.lines:
-        line_discount = (line.original_unit_price - line.unit_price) * line.quantity
-        variant = getattr(line, "variant", None)
+    tx_map = transaction_map or {}
+    for line in draft["items"]:
         db.add(
             OrderItem(
                 order_id=order.id,
-                product_id=line.product.id,
-                variant_id=variant.id if variant else None,
-                variant_label=variant.label if variant else None,  # snapshot
-                product_name=line.product.name,  # snapshot
-                unit_price=line.unit_price,
-                quantity=line.quantity,
-                line_discount=Decimal(line_discount),
-                line_total=line.line_total,
+                product_id=line.get("product_id"),
+                variant_id=line.get("variant_id"),
+                variant_label=line.get("variant_label"),
+                product_name=line["product_name"],
+                unit_price=Decimal(line["unit_price"]),
+                quantity=line["quantity"],
+                line_discount=Decimal(line.get("line_discount", "0")),
+                line_total=Decimal(line["line_total"]),
+                # iyzico kirilim ID -> iade icin zorunlu (CLAUDE.md Bolum 5.6)
+                iyzico_payment_transaction_id=tx_map.get(str(line.get("ref"))),
             )
         )
-    await db.commit()
+
+        # Stok dus (varyantli kalemde varyant stogu, degilse urun stogu).
+        if line.get("variant_id"):
+            variant = await db.get(ProductVariant, line["variant_id"])
+            if variant:
+                variant.stock = max(0, variant.stock - line["quantity"])
+        elif line.get("product_id"):
+            product = await db.get(Product, line["product_id"])
+            if product:
+                product.stock = max(0, product.stock - line["quantity"])
+
+    # Kupon kullanim sayacini artir
+    if order.applied_coupon_id:
+        coupon = await db.get(CartDiscount, order.applied_coupon_id)
+        if coupon:
+            coupon.used_count += 1
+
+    # Kullaniciya ait aktif sepetleri converted yap
+    if user_id:
+        carts = (
+            await db.execute(
+                select(Cart).where(Cart.user_id == user_id, Cart.status == CartStatus.active)
+            )
+        ).scalars().all()
+        for c in carts:
+            c.status = CartStatus.converted
+
+    await db.flush()
     return await get_with_items(db, order.id)
 
 
@@ -127,60 +209,6 @@ async def get_by_number(db: AsyncSession, order_number: str) -> Order | None:
         .options(selectinload(Order.items))
     )
     return (await db.execute(stmt)).scalar_one_or_none()
-
-
-async def mark_paid(
-    db: AsyncSession,
-    order: Order,
-    *,
-    transaction_map: dict[int, str] | None = None,
-) -> bool:
-    """Siparisi paid yapar, stok duser, sepeti converted yapar. IDEMPOTENT.
-
-    Donen: True -> ilk kez paid yapildi; False -> zaten odenmisti (no-op).
-    transaction_map: {order_item_id: iyzico_paymentTransactionId}
-    """
-    if order.status != OrderStatus.pending:
-        return False  # zaten paid/cancelled/refunded -> tekrar islem yok
-
-    order.status = OrderStatus.paid
-
-    # iyzico kirilim ID'lerini sakla (iade icin zorunlu)
-    if transaction_map:
-        for item in order.items:
-            tx = transaction_map.get(item.id)
-            if tx:
-                item.iyzico_payment_transaction_id = tx
-
-    # Stok dus (idempotency korumasi: yalnizca pending->paid gecisinde calisir).
-    # Varyantli kalemde varyant stogu, degilse urun stogu dusulur.
-    for item in order.items:
-        if item.variant_id:
-            variant = await db.get(ProductVariant, item.variant_id)
-            if variant:
-                variant.stock = max(0, variant.stock - item.quantity)
-        elif item.product_id:
-            product = await db.get(Product, item.product_id)
-            if product:
-                product.stock = max(0, product.stock - item.quantity)
-
-    # Kupon kullanim sayacini artir
-    if order.applied_coupon_id:
-        coupon = await db.get(CartDiscount, order.applied_coupon_id)
-        if coupon:
-            coupon.used_count += 1
-
-    # Kullaniciya ait aktif sepetleri converted yap
-    carts = (
-        await db.execute(
-            select(Cart).where(Cart.user_id == order.user_id, Cart.status == CartStatus.active)
-        )
-    ).scalars().all()
-    for c in carts:
-        c.status = CartStatus.converted
-
-    await db.commit()
-    return True
 
 
 # --- Admin ---------------------------------------------------------------

@@ -24,50 +24,58 @@
 
   {% set goal_circ = 339.292 %}
   <div class="adash-stats">
-    <div class="adash-stat lg-sem--primary">
-      <div>
-        <div class="adash-stat-label">Ciro (ödenen)</div>
-        <div class="adash-stat-value">{{ stats.revenue | price }}</div>
+    <div class="adash-stat adash-stat--rose">
+      <div class="adash-stat-top">
+        <span class="adash-stat-label">Ciro (ödenen)</span>
+        <i class="bi bi-graph-up-arrow adash-stat-icon"></i>
       </div>
-      <span class="adash-stat-icon"><i class="bi bi-cash-coin"></i></span>
+      <div class="adash-stat-value">{{ stats.revenue | price }}</div>
+      <div class="adash-stat-foot">Hedefin %{{ '%.1f'|format(stats.revenue_progress) }}'i tamamlandı</div>
     </div>
-    <div class="adash-stat adash-stat--goal lg-sem--primary">
-      <div>
-        <div class="adash-stat-label">Hedefe Kalan</div>
-        <div class="adash-stat-value">{{ stats.revenue_remaining | price }}</div>
-        <div class="adash-stat-sub">Hedef: {{ stats.revenue_goal | price }}</div>
+
+    <div class="adash-stat adash-stat--violet">
+      <div class="adash-stat-top">
+        <span class="adash-stat-label">Hedefe Kalan</span>
+        <span class="adash-goal-gauge">
+          <svg viewBox="0 0 120 120">
+            <circle class="adash-goal-track" cx="60" cy="60" r="54"></circle>
+            <circle class="adash-goal-bar" cx="60" cy="60" r="54"
+                    stroke-dasharray="{{ goal_circ }}"
+                    stroke-dashoffset="{{ (goal_circ * (1 - stats.revenue_progress / 100)) | round(2) }}"
+                    transform="rotate(-90 60 60)"></circle>
+          </svg>
+          <span class="adash-goal-pct">{{ '%.0f'|format(stats.revenue_progress) }}%</span>
+        </span>
       </div>
-      <span class="adash-goal-gauge">
-        <svg viewBox="0 0 120 120">
-          <circle class="adash-goal-track" cx="60" cy="60" r="54"></circle>
-          <circle class="adash-goal-bar" cx="60" cy="60" r="54"
-                  stroke-dasharray="{{ goal_circ }}"
-                  stroke-dashoffset="{{ (goal_circ * (1 - stats.revenue_progress / 100)) | round(2) }}"
-                  transform="rotate(-90 60 60)"></circle>
-        </svg>
-        <span class="adash-goal-pct">{{ '%.1f'|format(stats.revenue_progress) }}%</span>
-      </span>
+      <div class="adash-stat-value">{{ stats.revenue_remaining | price }}</div>
+      <div class="adash-stat-foot">Hedef: {{ stats.revenue_goal | price }}</div>
     </div>
-    <div class="adash-stat lg-sem--success">
-      <div>
-        <div class="adash-stat-label">Toplam Sipariş</div>
-        <div class="adash-stat-value">{{ stats.total_orders }}</div>
+
+    <div class="adash-stat adash-stat--blue">
+      <div class="adash-stat-top">
+        <span class="adash-stat-label">Toplam Sipariş</span>
+        <i class="bi bi-receipt adash-stat-icon"></i>
       </div>
-      <span class="adash-stat-icon"><i class="bi bi-receipt"></i></span>
+      <div class="adash-stat-value">{{ stats.total_orders }}</div>
+      <div class="adash-stat-foot">{{ stats.pending_orders }} tanesi ödeme bekliyor</div>
     </div>
-    <div class="adash-stat lg-sem--warning">
-      <div>
-        <div class="adash-stat-label">Bekleyen Sipariş</div>
-        <div class="adash-stat-value">{{ stats.pending_orders }}</div>
+
+    <div class="adash-stat adash-stat--amber">
+      <div class="adash-stat-top">
+        <span class="adash-stat-label">Bekleyen Sipariş</span>
+        <i class="bi bi-hourglass-split adash-stat-icon"></i>
       </div>
-      <span class="adash-stat-icon"><i class="bi bi-hourglass-split"></i></span>
+      <div class="adash-stat-value">{{ stats.pending_orders }}</div>
+      <div class="adash-stat-foot">Ödeme adımında bekleyenler</div>
     </div>
-    <div class="adash-stat lg-sem--info">
-      <div>
-        <div class="adash-stat-label">Aktif Ürün</div>
-        <div class="adash-stat-value">{{ stats.total_products }}</div>
+
+    <div class="adash-stat adash-stat--teal">
+      <div class="adash-stat-top">
+        <span class="adash-stat-label">Aktif Ürün</span>
+        <i class="bi bi-box-seam adash-stat-icon"></i>
       </div>
-      <span class="adash-stat-icon"><i class="bi bi-box-seam"></i></span>
+      <div class="adash-stat-value">{{ stats.total_products }}</div>
+      <div class="adash-stat-foot">{{ stats.low_stock_count }} üründe kritik stok</div>
     </div>
   </div>
 
@@ -109,5 +117,97 @@
       </div>
     </div>
   </div>
+
+  {% set omap = stats.order_map %}
+  {% set top_count = omap.points[0].count if omap.points else 0 %}
+  <div class="adash-panel adash-map-panel">
+    <div class="adash-panel-head">
+      <h2 class="adash-panel-title"><i class="bi bi-geo-alt"></i> Sipariş Konumları</h2>
+      <span class="adash-panel-note">
+        {{ omap.total_mapped }} sipariş · {{ omap.points | length }} il
+        {%- if omap.unresolved %} · <span class="adash-map-warn">{{ omap.unresolved }} sipariş şehri tanınmadı</span>{% endif %}
+      </span>
+    </div>
+
+    {% if omap.points %}
+    <div class="adash-map-layout">
+      <div class="adash-map" id="orderMap" data-order-map>
+        <div class="adash-map-fallback">Harita yüklenemedi — şehir dağılımı yandaki listede.</div>
+      </div>
+      <div class="adash-map-side">
+        <div class="adash-map-side-title">En çok sipariş gelen iller</div>
+        <div class="adash-list">
+          {% for p in omap.points %}
+          <div class="adash-map-row">
+            <div class="adash-map-row-top">
+              <span class="adash-map-city">{{ p.city }}</span>
+              <span class="adash-map-count">{{ p.count }}</span>
+            </div>
+            <div class="adash-map-bar"><span style="width: {{ (p.count / top_count * 100) | round(1) }}%"></span></div>
+            <div class="adash-map-sum">{{ p.total | price }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="lg-empty"><i class="bi bi-geo-alt"></i> Haritada gösterilecek sipariş yok.</div>
+    {% endif %}
+  </div>
 </div>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+
+{% block extra_js %}
+{% if stats.order_map.points %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  {# Sunucuda hesaplanan il kirilimi; tutar `price` filtresiyle bicimlenmis metin. #}
+  {% set map_payload = [] %}
+  {% for p in stats.order_map.points %}
+    {% set _ = map_payload.append({'city': p.city, 'lat': p.lat, 'lng': p.lng, 'count': p.count, 'total': p.total | price}) %}
+  {% endfor %}
+  (function () {
+    var points = {{ map_payload | tojson }};
+    var el = document.querySelector("[data-order-map]");
+    // Leaflet CDN'den gelmediyse sablondaki fallback metni yerinde kalir.
+    if (!el || !window.L || !points.length) return;
+    el.innerHTML = "";
+
+    var map = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: "abcd",
+      maxZoom: 18
+    }).addTo(map);
+
+    var max = points.reduce(function (m, p) { return Math.max(m, p.count); }, 1);
+    var latlngs = [];
+    points.forEach(function (p) {
+      // Yaricap alanla orantili olsun diye karekok olcekleme (sayi degil alan okunur).
+      var r = 7 + Math.sqrt(p.count / max) * 17;
+      latlngs.push([p.lat, p.lng]);
+      L.circleMarker([p.lat, p.lng], {
+        radius: r, color: "#2563EB", weight: 2, fillColor: "#3B82F6", fillOpacity: 0.35
+      })
+        .addTo(map)
+        .bindPopup(
+          "<strong>" + p.city + "</strong><br>" + p.count + " sipariş<br>" + p.total
+        );
+    });
+
+    map.fitBounds(L.latLngBounds(latlngs).pad(0.2), { maxZoom: 8 });
+
+    // Tekerlekle zoom yalnizca haritaya tiklandiktan sonra: sayfa asagi
+    // kaydirilirken imlec haritanin uzerinden gecerse zoom kacmasin.
+    el.addEventListener("click", function () { map.scrollWheelZoom.enable(); });
+    el.addEventListener("mouseleave", function () { map.scrollWheelZoom.disable(); });
+  })();
+</script>
+{% endif %}
 {% endblock %}

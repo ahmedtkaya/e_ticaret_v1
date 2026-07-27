@@ -29,10 +29,25 @@
           <textarea name="address" class="form-control" rows="2" required></textarea>
         </div>
         <div class="row">
-          <div class="col-md-5 mb-3"><label class="form-label">Sehir *</label><input name="city" class="form-control" required></div>
-          <div class="col-md-4 mb-3"><label class="form-label">Ulke</label><input name="country" class="form-control" value="Turkiye"></div>
-          <div class="col-md-3 mb-3"><label class="form-label">Posta Kodu</label><input name="zip_code" class="form-control"></div>
+          <div class="col-md-5 mb-3">
+            <label class="form-label" for="city">Il *</label>
+            <select name="city" id="city" class="form-select" required data-city>
+              <option value="" selected disabled>Il seciniz</option>
+              {% for name in districts %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="district">Ilce *</label>
+            <select name="district" id="district" class="form-select" required data-district disabled>
+              <option value="" selected disabled>Once il seciniz</option>
+            </select>
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="form-label" for="zip_code">Posta Kodu</label>
+            <input name="zip_code" id="zip_code" class="form-control">
+          </div>
         </div>
+        <p class="text-muted small mb-0"><i class="bi bi-truck"></i> Su an yalnizca Turkiye icine teslimat yapilmaktadir.</p>
       </div></div>
     </div>
 
@@ -57,4 +72,39 @@
     </div>
   </div>
 </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  {# Il -> ilce eslemesi sayfaya gomulur (~24 KB): ilce secimi icin ek istek ve
+     ucuncu parti API bagimliligi olmasin. Kaynak: app/data/tr_locations.json #}
+  (function () {
+    var DISTRICTS = {{ districts | tojson }};
+    var citySel = document.querySelector("[data-city]");
+    var districtSel = document.querySelector("[data-district]");
+    if (!citySel || !districtSel) return;
+
+    function fillDistricts(city, keep) {
+      var list = DISTRICTS[city] || [];
+      districtSel.innerHTML = "";
+      var ph = new Option(list.length ? "Ilce seciniz" : "Once il seciniz", "");
+      ph.disabled = true;
+      ph.selected = true;
+      districtSel.add(ph);
+      list.forEach(function (d) { districtSel.add(new Option(d, d)); });
+      districtSel.disabled = !list.length;
+      if (keep && list.indexOf(keep) !== -1) districtSel.value = keep;
+    }
+
+    citySel.addEventListener("change", function () { fillDistricts(citySel.value, null); });
+
+    // Geri tusu / bfcache: tarayici select degerlerini geri yukler ama ilce
+    // <option>'lari bu script tarafindan uretildigi icin yeniden doldurulmali.
+    function restore() {
+      if (citySel.value) fillDistricts(citySel.value, districtSel.value);
+    }
+    restore();
+    window.addEventListener("pageshow", restore);
+  })();
+</script>
 {% endblock %}

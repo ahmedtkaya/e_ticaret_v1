@@ -253,6 +253,11 @@ async def create(
         # Urun kodu her zaman otomatik atanir (form'daki sku alani goz ardi edilir).
         sku=await _unique_product_code(db),
         is_featured=data.is_featured,
+        seo_title=data.seo_title,
+        seo_description=data.seo_description,
+        seo_keywords=data.seo_keywords,
+        canonical_url=data.canonical_url,
+        structured_data=data.structured_data,
     )
     product.badges = await badge_controller.resolve_for_assignment(db, badge_ids or [])
     db.add(product)
@@ -282,6 +287,12 @@ async def update(
     product.sku = data.sku
     product.is_featured = data.is_featured
     product.is_active = data.is_active
+    # SEO alanlari (bos birakilanlar None'a doner -> magazada varsayilan kullanilir).
+    product.seo_title = data.seo_title
+    product.seo_description = data.seo_description
+    product.seo_keywords = data.seo_keywords
+    product.canonical_url = data.canonical_url
+    product.structured_data = data.structured_data
     # Rozet atamasini tamamen forma gore yeniden kur (secilmeyenler kaldirilir).
     product.badges = await badge_controller.resolve_for_assignment(db, badge_ids or [])
 

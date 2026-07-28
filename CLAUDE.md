@@ -143,6 +143,14 @@ Akış: `build_draft` (sipariş taslağı, DB'ye **yazılmaz**) → `start_check
 - **Sepet** — misafir imzasız uuid session cookie ile, üye `user_id` ile takip edilir;
   girişte `merge_guest_into_user` ile birleşir. Kupon kodu ayrı cookie'de, sepet/
   checkout'ta canlı doğrulanır.
+- **6.6 ürün SEO** — `products` tablosundaki `seo_title`, `seo_description`,
+  `seo_keywords`, `canonical_url`, `structured_data` alanları admin > ürün
+  formundaki "SEO Ayarları" kartından girilir; **hepsi opsiyoneldir**. Boş
+  bırakılanlarda mağaza `Product.meta_title` / `meta_description` ile ürün
+  adı/açıklamasından türetilen varsayılanı kullanır, canonical ise ürünün kendi
+  adresidir. `structured_data` (JSON-LD) şema katmanında geçerli JSON olarak
+  doğrulanır ve `jsonld` Jinja filtresiyle `<`/`>`/`&` kaçışlanarak `<script
+  type="application/ld+json">` içine gömülür — ham `| safe` ile basma.
 
 ## 7. Güvenlik
 

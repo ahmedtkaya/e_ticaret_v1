@@ -1,7 +1,14 @@
 {% extends "layouts/shop_base.html" %}
 {% import "partials/badges.html" as badges_m %}
-{% block title %}{{ product.name }} | Magaza{% endblock %}
-{% block meta_description %}{{ (product.description or product.name)[:160] }}{% endblock %}
+{# SEO: admin urun formundaki "SEO Ayarlari" karti doldurulmussa oradaki degerler,
+   bos ise urun adi/aciklamasindan turetilen varsayilanlar kullanilir. #}
+{% block title %}{{ product.meta_title }} | Magaza{% endblock %}
+{% block meta_description %}{{ product.meta_description }}{% endblock %}
+{% block meta_keywords %}{% if product.seo_keywords %}<meta name="keywords" content="{{ product.seo_keywords }}">{% endif %}{% endblock %}
+{% block canonical %}<link rel="canonical" href="{{ product.canonical_url or (request.base_url|string|trim('/') ~ '/urun/' ~ product.slug) }}">{% endblock %}
+{% block structured_data %}{% if product.structured_data %}
+  <script type="application/ld+json">{{ product.structured_data | jsonld }}</script>
+{% endif %}{% endblock %}
 {% block extra_head %}
   {# Inter fontu yalnizca urun detay sayfasinda yuklenir (design spec typography.font_family) #}
   <link rel="preconnect" href="https://fonts.googleapis.com">

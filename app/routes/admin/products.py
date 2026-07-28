@@ -24,6 +24,35 @@ from app.schemas.variant import ProductVariantCreate, ProductVariantUpdate
 router = APIRouter()
 
 
+def _form_error(exc: ValidationError | AppError) -> str:
+    """Kullaniciya gosterilecek TR hata mesaji (Bolum 7.3: ic bilgi sizdirilmaz).
+
+    Pydantic dogrulamalarinda ilk hatanin mesaji gosterilir; SEO alanlarindaki
+    "gecerli JSON degil" gibi ozel mesajlar boylece forma yansir.
+    """
+    if isinstance(exc, AppError):
+        return exc.message
+    for err in exc.errors():
+        msg = str(err.get("msg", ""))
+        if msg.startswith("Value error, "):
+            return msg[len("Value error, "):]
+    return "Lutfen alanlari kontrol edin (fiyat > 0)."
+
+
+def _seo_form_values(
+    seo_title: str, seo_description: str, seo_keywords: str, canonical_url: str,
+    structured_data: str,
+) -> dict:
+    """Hatali kayitta formu tekrar cizerken girilen SEO degerleri kaybolmasin."""
+    return {
+        "seo_title": seo_title,
+        "seo_description": seo_description,
+        "seo_keywords": seo_keywords,
+        "canonical_url": canonical_url,
+        "structured_data": structured_data,
+    }
+
+
 @router.get("")
 async def list_products(
     request: Request,
@@ -73,6 +102,11 @@ async def create_product(
     category_id: str = Form(""),
     sku: str = Form(""),
     is_featured: bool = Form(False),
+    seo_title: str = Form(""),
+    seo_description: str = Form(""),
+    seo_keywords: str = Form(""),
+    canonical_url: str = Form(""),
+    structured_data: str = Form(""),
     badge_ids: list[int] = Form(default=[]),
     images: list[UploadFile] = File(default=[]),
     _: None = Depends(verify_csrf),
@@ -88,16 +122,28 @@ async def create_product(
             category_id=int(category_id) if category_id else None,
             sku=sku or None,
             is_featured=is_featured,
+            seo_title=seo_title,
+            seo_description=seo_description,
+            seo_keywords=seo_keywords,
+            canonical_url=canonical_url,
+            structured_data=structured_data,
         )
         product = await product_controller.create(db, data, images=images, badge_ids=badge_ids)
     except (ValidationError, AppError) as exc:
         categories = await category_controller.list_all(db)
         badges = await badge_controller.list_all(db, only_active=True)
-        msg = exc.message if isinstance(exc, AppError) else "Lutfen alanlari kontrol edin (fiyat > 0)."
         return templates.TemplateResponse(
             request,
             "admin/products/form.html",
-            {"categories": categories, "badges": badges, "product": None, "error": msg},
+            {
+                "categories": categories,
+                "badges": badges,
+                "product": None,
+                "error": _form_error(exc),
+                "seo_form": _seo_form_values(
+                    seo_title, seo_description, seo_keywords, canonical_url, structured_data
+                ),
+            },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
     await audit_controller.log(db, admin, "product.create", "product", product.id, {"name": product.name})
@@ -128,6 +174,11 @@ async def update_product(
     sku: str = Form(""),
     is_featured: bool = Form(False),
     is_active: bool = Form(False),
+    seo_title: str = Form(""),
+    seo_description: str = Form(""),
+    seo_keywords: str = Form(""),
+    canonical_url: str = Form(""),
+    structured_data: str = Form(""),
     badge_ids: list[int] = Form(default=[]),
     images: list[UploadFile] = File(default=[]),
     _: None = Depends(verify_csrf),
@@ -144,17 +195,29 @@ async def update_product(
             sku=sku or None,
             is_featured=is_featured,
             is_active=is_active,
+            seo_title=seo_title,
+            seo_description=seo_description,
+            seo_keywords=seo_keywords,
+            canonical_url=canonical_url,
+            structured_data=structured_data,
         )
         await product_controller.update(db, product_id, data, images=images, badge_ids=badge_ids)
     except (ValidationError, AppError) as exc:
         product = await product_controller.get_for_admin(db, product_id)
         categories = await category_controller.list_all(db)
         badges = await badge_controller.list_all(db, only_active=True)
-        msg = exc.message if isinstance(exc, AppError) else "Lutfen alanlari kontrol edin (fiyat > 0)."
         return templates.TemplateResponse(
             request,
             "admin/products/form.html",
-            {"categories": categories, "badges": badges, "product": product, "error": msg},
+            {
+                "categories": categories,
+                "badges": badges,
+                "product": product,
+                "error": _form_error(exc),
+                "seo_form": _seo_form_values(
+                    seo_title, seo_description, seo_keywords, canonical_url, structured_data
+                ),
+            },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
     await audit_controller.log(db, admin, "product.update", "product", product_id)

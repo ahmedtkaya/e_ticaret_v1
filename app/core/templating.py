@@ -5,6 +5,7 @@ okuyup template'e enjekte eder (ContextMiddleware tarafindan doldurulur).
 """
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -72,5 +73,22 @@ def format_price_lira(value) -> Markup:
     return Markup(f'{s} <span class="lira">₺</span>')
 
 
+# Admin'den girilen JSON-LD'yi <script> icine guvenle gomer (Bolum 7.3):
+# metin JSON olarak parse edilir, tekrar serilestirilirken '<', '>' ve '&'
+# unicode kacisiyla yazilir -> icerige </script> gomulup XSS yapilamaz.
+# Gecersiz JSON hicbir sey basmaz (form kaydinda da zaten reddedilir).
+def jsonld(value) -> Markup:
+    if not value:
+        return Markup("")
+    try:
+        parsed = json.loads(value) if isinstance(value, str) else value
+    except ValueError:
+        return Markup("")
+    dumped = json.dumps(parsed, ensure_ascii=False)
+    dumped = dumped.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return Markup(dumped)
+
+
 templates.env.filters["price"] = format_price
 templates.env.filters["price_lira"] = format_price_lira
+templates.env.filters["jsonld"] = jsonld
